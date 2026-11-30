@@ -56,6 +56,25 @@ function termEnd(startIso: string, months: number) {
 
 type Tab = "overview" | "all" | "details" | "actions";
 
+export async function downloadLeaseReport(analysis: Analysis, userName: string, userEmail: string) {
+  const start = analysis.tenancyStart?.slice(0, 10) ?? null;
+  const end = start && analysis.termMonths ? termEnd(start, analysis.termMonths) : null;
+  const leaseName = analysis.fileName.replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " ");
+  try {
+    const blob = await pdf(
+      <ReportPdf analysis={analysis} leaseName={leaseName} end={end} userName={userName} userEmail={userEmail} />
+    ).toBlob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${leaseName}-ClauseGuard-Report.pdf`;
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    console.error("Failed to generate PDF:", error);
+  }
+}
+
 export default function LeaseReport({ analysis }: { analysis: Analysis }) {
   const { clauses } = analysis;
   const counts: Record<Status, number> = { red: 0, amber: 0, green: 0, grey: 0 };
@@ -86,31 +105,8 @@ export default function LeaseReport({ analysis }: { analysis: Analysis }) {
     };
   }, []);
 
-  async function downloadReport() {
-    var name = user?.displayName || "User";
-    var email = user?.email || "";
-    try {
-      const blob = await pdf(
-        <ReportPdf
-          analysis={analysis}
-          leaseName={leaseName}
-          end={end}
-          userName={name}
-          userEmail={email}
-        />
-      ).toBlob();
-
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-
-      link.href = url;
-      link.download = `${leaseName}-ClauseGuard-Report.pdf`;
-      link.click();
-
-      URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error("Failed to generate PDF:", error);
-    }
+  function downloadReport() {
+    return downloadLeaseReport(analysis, user?.displayName || "User", user?.email || "");
   }
 
   const left = flagged.filter((c) => !c.reviewed).length;
@@ -185,18 +181,24 @@ export default function LeaseReport({ analysis }: { analysis: Analysis }) {
 
       <style>{`@media print { header { display: none !important; } body { background: white; } }`}</style>
 
-      <Link href="/lease" className="inline-flex min-h-11 items-center gap-2 rounded-lg text-brand hover:underline print:hidden">
-        <ArrowLeft size={18} />
-        Back to my leases
-      </Link>
 
-      <div className="mt-2 flex items-start justify-between gap-3 sm:gap-6">
-        <div className="min-w-0 flex-1">
-          <h1 title={leaseName} className="line-clamp-2 font-display text-2xl font-semibold tracking-tight text-brand-dark [overflow-wrap:anywhere] sm:text-4xl">{leaseName}</h1>
-          <p className="mt-1 text-sm text-mute sm:text-base">
-            Lease report
-            {start && end ? `, tenancy ${new Date(`${start}T00:00:00`).toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric" })} to ${new Date(`${end}T00:00:00`).toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric" })}` : ""}
-          </p>
+      <div className="flex items-start justify-between gap-3 sm:gap-6">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <Link
+            href={`/lease/${analysis.id}`}
+            aria-label="Back to lease review"
+            title="Back to lease review"
+            className="mt-0.5 grid size-[45px] shrink-0 place-items-center rounded-full border border-line bg-white text-brand-dark transition hover:bg-brand-soft active:scale-90 sm:mt-1 print:hidden"
+          >
+            <ArrowLeft size={18} />
+          </Link>
+          <div className="min-w-0">
+            <h1 title={leaseName} className="line-clamp-2 font-display text-2xl font-semibold tracking-tight text-brand-dark [overflow-wrap:anywhere] sm:text-4xl">{leaseName}</h1>
+            <p className="mt-1 text-sm text-mute sm:text-base">
+              Lease report
+              {start && end ? `, tenancy ${new Date(`${start}T00:00:00`).toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric" })} to ${new Date(`${end}T00:00:00`).toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric" })}` : ""}
+            </p>
+          </div>
         </div>
         <div className="flex shrink-0 gap-3 sm:pt-1 print:hidden">
           <button

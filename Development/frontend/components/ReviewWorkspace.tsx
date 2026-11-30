@@ -41,6 +41,8 @@ import { actionCount } from "@/lib/actionList";
 import { fmtDate } from "@/lib/format";
 import { loadRaised, saveRaised } from "@/lib/raisedClauses";
 import { SAMPLE_ID, isSampleId } from "@/lib/sample-lease";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { downloadLeaseReport } from "@/components/lease/LeaseReport";
 
 type WorkspaceView = ReviewView | "changes" | "actions";
 
@@ -54,6 +56,14 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
   const [emailIds, setEmailIds] = useState<string[]>([]);
   const [emailOpen, setEmailOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const { user } = useAuth();
+
+  async function downloadReport() {
+    setDownloading(true);
+    await downloadLeaseReport({ ...analysis, clauses }, user?.displayName || "User", user?.email || "");
+    setDownloading(false);
+  }
   const [raised, setRaised] = useState(() => loadRaised(analysis.id));
   const [clauses, setClauses] = useState<Clause[]>(analysis.clauses);
   const issues = [...clauses.filter((c) => c.status === "red"), ...clauses.filter((c) => c.status === "amber")];
@@ -328,6 +338,19 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
                     {emailIds.length > 0 && <span className="ml-auto grid min-w-6 place-items-center rounded-full bg-brand-dark px-1.5 text-xs text-white">{emailIds.length}</span>}
                   </button>
                 )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={downloading}
+                  onClick={async () => {
+                    await downloadReport();
+                    setMoreOpen(false);
+                  }}
+                  className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 font-semibold text-ink hover:bg-surface disabled:opacity-60"
+                >
+                  <Download size={18} className="text-brand" />
+                  {downloading ? "Preparing PDF…" : "Download report"}
+                </button>
                 <Link role="menuitem" href={`/lease/${analysis.id}/report`} className="flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold text-ink hover:bg-surface">
                   <FileText size={18} className="text-brand" />
                   Full report
@@ -386,10 +409,20 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
         ) : null}
       </div>
 
-      <div className="mt-4 flex flex-col gap-3 md:mt-3 md:grid md:grid-cols-[auto_minmax(0,1fr)] md:items-center min-[1360px]:grid-cols-[auto_minmax(0,1fr)_auto]">
+      <div role="note" aria-label="Important" className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-[24px] border border-[#d5dde1] bg-[#eef2f4] px-5 py-3 text-sm md:mt-3">
+        <span className="inline-flex items-center gap-2.5 font-bold text-ink">
+          <Info size={20} className="text-neu" />
+          Not legal advice
+        </span>
+        <p className="w-full text-ink/85 sm:w-auto sm:min-w-0 sm:flex-1">ClauseGuard gives automated, informational analysis. It is not legal advice.</p>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-3 md:mt-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
         <ViewSwitch view={view} onChange={changeView} showChanges={Boolean(previousVersion)} showActions={Boolean(analysis.actionList)} />
         <SummaryBar
           reportHref={`/lease/${analysis.id}/report`}
+          downloading={downloading}
+          onDownload={downloadReport}
           counts={{ red: countOf("red"), amber: countOf("amber"), green: countOf("green"), grey: countOf("grey") }}
           activeStatus={selected?.status ?? null}
           issuesReviewed={issues.filter((c) => c.reviewed).length}
@@ -498,14 +531,14 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
               ))}
             </div>
             <button
-              type="button"
-              onClick={() => setChatOpen(!chatOpen)}
-              aria-expanded={chatOpen}
-              aria-label="Ask ClauseGuard"
-              className="grid size-[45px] shrink-0 cursor-pointer place-items-center rounded-full bg-brand-soft text-brand-dark transition-transform active:scale-90"
-            >
-              <MessageCircleQuestion size={19} />
-            </button>
+                type="button"
+                onClick={() => setChatOpen(!chatOpen)}
+                aria-expanded={chatOpen}
+                aria-label="Ask ClauseGuard"
+                className="grid size-[45px] shrink-0 cursor-pointer place-items-center rounded-full bg-brand-soft text-brand-dark transition-transform active:scale-90"
+              >
+                <MessageCircleQuestion size={19} />
+              </button>
           </div>
 
           {leaseTab === "issues" && (
@@ -625,7 +658,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
               <div className="min-h-0 min-w-0 flex-1 overflow-auto lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden" id="lease-scroll" ref={leaseScrollRef}>
                 <article
                   key={page}
-                  className="mx-auto flex min-h-[560px] max-w-[680px] animate-fade- flex-col bg-white px-6 py-8 font-serif text-[#1d2a30] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_12px_32px_-8px_rgb(10_59_67/0.25)] sm:px-14 sm:py-12"
+                  className="mx-auto flex min-h-[560px] max-w-[680px] animate-fade-in flex-col bg-white px-6 py-8 font-serif text-[#1d2a30] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_12px_32px_-8px_rgb(10_59_67/0.25)] sm:px-14 sm:py-12"
                   style={{ fontSize: `${(15 * zoom) / 100}px`, lineHeight: 1.75 }}
                 >
                   <header className="mb-8 flex items-baseline justify-between border-b border-[#d9e0e3] pb-3 font-sans text-xs text-mute">
@@ -666,6 +699,38 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
               />
             </div>
           </section>
+
+          {leaseTab === "document" && (
+            <nav aria-label="Pages" className="flex items-center justify-between rounded-2xl border border-line bg-white px-1.5 py-1 shadow-soft md:hidden">
+              <button
+                type="button"
+                disabled={page === 1}
+                onClick={() => {
+                  setPage(page - 1);
+                  document.getElementById("lease-view")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+                className="flex min-h-[45px] cursor-pointer items-center gap-1 rounded-full px-3 text-sm font-semibold text-brand-dark transition-transform active:scale-95 disabled:cursor-default disabled:opacity-30"
+              >
+                <ChevronLeft size={18} />
+                Previous
+              </button>
+              <span key={page} className="animate-pop-in text-sm text-mute">
+                Page <b className="font-semibold text-ink">{page}</b> of {pageCount}
+              </span>
+              <button
+                type="button"
+                disabled={page >= pageCount}
+                onClick={() => {
+                  setPage(page + 1);
+                  document.getElementById("lease-view")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+                className="flex min-h-[45px] cursor-pointer items-center gap-1 rounded-full px-3 text-sm font-semibold text-brand-dark transition-transform active:scale-95 disabled:cursor-default disabled:opacity-30"
+              >
+                Next
+                <ChevronRight size={18} />
+              </button>
+            </nav>
+          )}
 
           <aside
             ref={panelRef}
@@ -785,12 +850,15 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
         onClearReference={() => setChatClause(null)}
         hideButtonOnMobile={view !== "changes"}
       />
+
     </div>
   );
 }
 
 function SummaryBar({
   reportHref,
+  downloading,
+  onDownload,
   counts,
   activeStatus,
   issuesReviewed,
@@ -800,6 +868,8 @@ function SummaryBar({
   onJump,
 }: {
   reportHref: string;
+  downloading: boolean;
+  onDownload: () => void;
   counts: Record<Clause["status"], number>;
   activeStatus: Clause["status"] | null;
   issuesReviewed: number;
@@ -816,11 +886,11 @@ function SummaryBar({
       className="max-md:hidden md:contents"
     >
       {showJump && (
-        <div className="flex min-w-0 md:max-[1359px]:col-span-2 md:max-[1359px]:row-start-2 min-[1360px]:col-start-2 min-[1360px]:row-start-1 min-[1360px]:justify-center">
+        <div className="flex min-w-0 md:order-last md:basis-full">
           <div
             role="group"
             aria-label="Jump to clauses by rating"
-            className="flex max-w-full gap-0.5 overflow-x-auto rounded-[1.6rem] border border-line bg-white p-1.5 shadow-soft [scrollbar-width:none]"
+            className="flex max-w-full gap-0.5 rounded-[1.6rem] border border-line bg-white p-1.5 shadow-soft md:w-full"
           >
             {STATUS_ORDER.map((s) => (
               <button
@@ -831,7 +901,7 @@ function SummaryBar({
                 title={counts[s] ? `Jump to the next “${STATUS[s].label.toLowerCase()}” clause` : undefined}
                 aria-pressed={activeStatus === s}
                 className={cn(
-                  "inline-flex h-[45px] shrink-0 cursor-pointer font-semibold items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-sm transition-all duration-200 disabled:cursor-default disabled:opacity-45 md:h-9",
+                  "inline-flex h-[45px] shrink-0 cursor-pointer font-semibold items-center justify-center gap-2 whitespace-nowrap rounded-full px-3.5 text-sm transition-all duration-200 disabled:cursor-default disabled:opacity-45 md:h-9 md:flex-1",
                   activeStatus === s
                     ? "bg-brand-dark text-white shadow-sm"
                     : "text-mute enabled:hover:bg-surface enabled:hover:text-ink",
@@ -849,7 +919,7 @@ function SummaryBar({
       <div
         data-tour="verdict-banner"
         className={cn(
-          "hidden shrink-0 items-center gap-4 justify-self-end md:flex md:max-[1359px]:col-start-2 md:max-[1359px]:row-start-1 min-[1360px]:col-start-3 min-[1360px]:row-start-1",
+          "hidden shrink-0 items-center gap-4 md:ml-auto md:flex",
           !bare && "self-start rounded-full border border-line bg-white p-1.5 shadow-soft",
         )}
       >
@@ -863,6 +933,16 @@ function SummaryBar({
             </span>
           </div>
         )}
+        <button
+          type="button"
+          onClick={onDownload}
+          disabled={downloading}
+          title="Download report"
+          className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-brand-dark bg-white px-4 text-sm font-semibold text-brand-dark transition hover:bg-brand-soft active:scale-95 disabled:opacity-60 max-xl:w-9 max-xl:px-0"
+        >
+          <Download size={15} aria-hidden />
+          <span className="max-xl:sr-only">{downloading ? "Preparing…" : "Download report"}</span>
+        </button>
         <Link
           href={reportHref}
           data-tour="view-full-report"
@@ -941,7 +1021,7 @@ function ViewSwitch({
         data-tour="view-switch"
         role="radiogroup"
         aria-label="How to show the lease"
-        className={cn("max-md:hidden", "flex w-full shrink-0 items-center gap-1 self-start overflow-x-auto rounded-full border border-line bg-white p-1.5 shadow-soft md:inline-flex md:w-auto md:max-w-full")}
+        className={cn("max-md:hidden", "flex w-full shrink-0 items-center gap-1 self-start rounded-full border border-line bg-white p-1.5 shadow-soft md:inline-flex md:w-auto md:max-w-full")}
       >
         {options.map(({ value, label, Icon }) => (
           <button

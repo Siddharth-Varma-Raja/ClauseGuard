@@ -1,10 +1,27 @@
 "use client"
 
 import Link from "next/link";
-import { ChevronDown, Ellipsis, FileText, History, Trash2 } from "lucide-react";
+import { ChevronDown, Download, Ellipsis, FileText, History, Loader2, Trash2 } from "lucide-react";
 import type { AnalysisSummary, Status } from "@/lib/notice-types";
 import { useState, useRef, useEffect } from "react";
 import { STATUS, STATUS_ORDER } from "@/lib/status";
+import { getAnalysis } from "@/lib/api";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { downloadLeaseReport } from "@/components/lease/LeaseReport";
+
+function useDownload(id: string) {
+    const { user } = useAuth();
+    const [downloading, setDownloading] = useState(false);
+
+    async function download() {
+        setDownloading(true);
+        const full = await getAnalysis(id).catch(() => null);
+        if (full) await downloadLeaseReport(full, user?.displayName || "User", user?.email || "");
+        setDownloading(false);
+    }
+
+    return { downloading, download };
+}
 
 function formatCreated(iso: string) {
     const date = new Date(iso);
@@ -56,21 +73,43 @@ export function RiskLegend() {
 }
 
 export function MobileRiskLegend() {
+    const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+        if (!open) return;
+        const start = window.scrollY;
+        function onScroll() {
+            if (Math.abs(window.scrollY - start) > 40) setOpen(false);
+        }
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+    }, [open]);
+
     return (
-        <details className="group/legend">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[13px] font-semibold text-brand-dark [&::-webkit-details-marker]:hidden">
+        <div>
+            <button
+                type="button"
+                onClick={() => setOpen(!open)}
+                aria-expanded={open}
+                aria-controls="colour-key"
+                className="flex min-h-11 w-full cursor-pointer items-center gap-2 text-[13px] font-semibold text-brand-dark"
+            >
                 <span className="flex -space-x-0.5" aria-hidden>
                     {STATUS_ORDER.map((key) => (
                         <span key={key} className={`size-2.5 rounded-full ring-2 ring-[#f7fbfb] ${STATUS[key].solid}`} />
                     ))}
                 </span>
                 What do the colours mean?
-                <ChevronDown size={16} aria-hidden className="ml-auto transition-transform duration-200 group-open/legend:rotate-180" />
-            </summary>
-            <div className="pb-2 pt-1 animate-fade-up">
-                <RiskLegend />
+                <ChevronDown size={16} aria-hidden className={`ml-auto transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+            </button>
+            <div className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                <div id="colour-key" inert={!open} className={`overflow-hidden transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}>
+                    <div className="pb-3 pt-1">
+                        <RiskLegend />
+                    </div>
+                </div>
             </div>
-        </details>
+        </div>
     );
 }
 
@@ -78,9 +117,10 @@ export default function AnalysisCard({ analysis, onDelete }: { analysis: Analysi
     const { counts } = analysis;
     const result = leaseVerdict(counts);
     const title = analysis.propertyAddress || analysis.fileName;
+    const { downloading, download } = useDownload(analysis.id);
 
     return (
-        <li className="group relative grid h-[76px] grid-cols-[minmax(0,1fr)_9rem_2.5rem] items-center gap-x-4 px-6 transition-colors duration-200 hover:bg-brand-soft has-[a:focus-visible]:bg-brand-soft has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-inset has-[a:focus-visible]:ring-brand lg:grid-cols-[minmax(0,1fr)_17rem_9rem_2.5rem]">
+        <li className="group relative grid h-[76px] grid-cols-[minmax(0,1fr)_9rem_5.5rem] items-center gap-x-4 px-6 transition-colors duration-200 hover:bg-brand-soft has-[a:focus-visible]:bg-brand-soft has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-inset has-[a:focus-visible]:ring-brand lg:grid-cols-[minmax(0,1fr)_17rem_9rem_5.5rem]">
             <div className="flex min-w-0 items-center gap-3.5">
                 <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-dark transition-colors duration-200 group-hover:bg-white">
                     <FileText size={20} aria-hidden />
@@ -116,21 +156,34 @@ export default function AnalysisCard({ analysis, onDelete }: { analysis: Analysi
                 </span>
             </span>
 
-            <button
-                type="button"
-                onClick={() => onDelete(analysis)}
-                aria-label={`Delete ${title}`}
-                title="Delete lease"
-                className="relative z-10 grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-line bg-white text-mute transition hover:border-bad-line hover:bg-bad-bg hover:text-bad active:scale-95"
-            >
-                <Trash2 size={18} aria-hidden />
-            </button>
+            <div className="relative z-10 flex gap-1.5">
+                <button
+                    type="button"
+                    onClick={download}
+                    disabled={downloading}
+                    aria-label={`Download report for ${title}`}
+                    title="Download report"
+                    className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-line bg-white text-brand-dark transition hover:border-brand hover:bg-white active:scale-95 disabled:cursor-wait"
+                >
+                    {downloading ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <Download size={18} aria-hidden />}
+                </button>
+                <button
+                    type="button"
+                    onClick={() => onDelete(analysis)}
+                    aria-label={`Delete ${title}`}
+                    title="Delete lease"
+                    className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-line bg-white text-mute transition hover:border-bad-line hover:bg-bad-bg hover:text-bad active:scale-95"
+                >
+                    <Trash2 size={18} aria-hidden />
+                </button>
+            </div>
         </li>
     );
 }
 
 export function MobileLeaseRow({ analysis, onDelete }: { analysis: AnalysisSummary; onDelete: (lease: AnalysisSummary) => void }) {
     const [menuOpen, setMenuOpen] = useState(false);
+    const { downloading, download } = useDownload(analysis.id);
     const menuRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -189,7 +242,20 @@ export function MobileLeaseRow({ analysis, onDelete }: { analysis: AnalysisSumma
                     <Ellipsis size={20} />
                 </button>
                 {menuOpen && (
-                    <div role="menu" className="absolute right-0 top-full z-20 mt-1 w-44 animate-pop-in rounded-2xl border border-line bg-white p-1.5 shadow-xl">
+                    <div role="menu" className="absolute right-0 top-full z-20 mt-1 w-52 animate-pop-in rounded-2xl border border-line bg-white p-1.5 shadow-xl">
+                        <button
+                            type="button"
+                            role="menuitem"
+                            disabled={downloading}
+                            onClick={async () => {
+                                await download();
+                                setMenuOpen(false);
+                            }}
+                            className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink hover:bg-surface disabled:cursor-wait"
+                        >
+                            {downloading ? <Loader2 size={17} className="animate-spin text-brand" /> : <Download size={17} className="text-brand" />}
+                            {downloading ? "Preparing PDF…" : "Download report"}
+                        </button>
                         <button
                             type="button"
                             role="menuitem"
