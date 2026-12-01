@@ -176,7 +176,18 @@ export default function NoticesPage() {
           <PageTour key={step} tourId="notices" steps={step === 1 ? NOTICES_FORM_TOUR : NOTICE_DETAILS_TOUR} />
         </div>
 
-        <div className={`mt-5 grid flex-1 grid-cols-1 gap-5 ${hasSide ? (step === 1 ? "lg:grid-cols-[minmax(0,1fr)_360px]" : "lg:grid-cols-[minmax(0,1fr)_340px]") : ""}`}>
+        <div className="mt-4 md:hidden">
+          <div className="flex items-center justify-between text-[13px]">
+            <span>Step {step} of 2</span>
+            <span>{step === 1 ? "About the notice" : "Details from the notice"}</span>
+          </div>
+          <div className="grid mt-2 grid-cols-2 gap-1.5">
+            <span className="h-1.5 bg-brand rounded-full"/>
+            <span className={`h-1.5 rounded-full transition-colors duration-500 ${step === 2 ? "bg-brand" : "bg-[#d5e3e4]"}`}/>
+          </div>
+        </div>
+        
+        <div className={`mt-4 grid flex-1 grid-cols-1 gap-5 md:mt-5 ${hasSide ? (step === 1 ? "lg:grid-cols-[minmax(0,1fr)_360px]" : "lg:grid-cols-[minmax(0,1fr)_340px]") : ""}`}>
           {step === 1 ? (
             <section data-tour="notice-start" className={`flex flex-col ${card}`}>
               <div className="flex flex-1 flex-col px-4 pb-5 pt-5 sm:px-6">
