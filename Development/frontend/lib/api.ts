@@ -259,7 +259,6 @@ export function ensureProfile(displayName?: string | null): Promise<void> {
     try {
       await send("/auth/register", {
         method: "POST",
-        auth: false,
         body: JSON.stringify({
           firebase_uid: user.uid,
           email: user.email,
