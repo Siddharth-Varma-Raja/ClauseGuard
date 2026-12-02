@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, KeyRound, Loader2, Trash2 } from "lucide-react";
-import BackLink from "@/components/ui/BackLink";
+import { Download, KeyRound, Loader2, Trash2, Database, SlidersHorizontal, TriangleAlert, User } from "lucide-react";
 import Card from "@/components/ui/Card";
 import Alert from "@/components/ui/Alert";
 import LoadingState from "@/components/ui/LoadingState";
@@ -33,7 +32,7 @@ export default function SettingsPage() {
 
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState<"" | "export" | "leases" | "account">("");
-  const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: "success" | "error"; text: string; where: "prefs" | "data" | "account" } | null>(null);
   const [confirmText, setConfirmText] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -73,6 +72,7 @@ export default function SettingsPage() {
     saveDefaultLeaseView(view);
     setMessage({
       tone: "success",
+      where: "prefs",
       text: `Default view updated: leases will now open in ${view === "summary" ? "Summary" : "Lease viewer"}.`,
     });
   }
@@ -87,7 +87,7 @@ export default function SettingsPage() {
       setPrefs(await updatePreferences(changes));
     } catch (err) {
       setPrefs(previous);
-      setMessage({ tone: "error", text: errorMessage(err, "Your preference wasn't saved.") });
+      setMessage({ tone: "error", where: "prefs", text: errorMessage(err, "Your preference wasn't saved.") });
     } finally {
       setSaving(false);
     }
@@ -108,7 +108,7 @@ export default function SettingsPage() {
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setMessage({ tone: "error", text: errorMessage(err, "Your data couldn't be exported.") });
+      setMessage({ tone: "error", where: "data", text: errorMessage(err, "Your data couldn't be exported.") });
     } finally {
       setBusy("");
     }
@@ -120,9 +120,9 @@ export default function SettingsPage() {
     setMessage(null);
     try {
       await deleteAllAnalyses();
-      setMessage({ tone: "success", text: "All your lease analyses and files were deleted." });
+      setMessage({ tone: "success", where: "data", text: "All your lease analyses and files were deleted." });
     } catch (err) {
-      setMessage({ tone: "error", text: errorMessage(err, "Your leases couldn't be deleted.") });
+      setMessage({ tone: "error", where: "data", text: errorMessage(err, "Your leases couldn't be deleted.") });
     } finally {
       setBusy("");
     }
@@ -136,7 +136,7 @@ export default function SettingsPage() {
       await signOut(auth);
       router.replace("/");
     } catch (err) {
-      setMessage({ tone: "error", text: errorMessage(err, "Your account couldn't be deleted.") });
+      setMessage({ tone: "error", where: "account", text: errorMessage(err, "Your account couldn't be deleted.") });
       setBusy("");
     }
   }
@@ -188,15 +188,8 @@ export default function SettingsPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
-      <BackLink href="/dashboard" label="Back to dashboard" />
       <h1 className="font-display text-3xl font-semibold tracking-tight text-brand-dark sm:text-4xl">Settings</h1>
       <p className="mt-2 text-lg text-mute">Your account, preferences and data.</p>
-
-      {message && (
-        <div className="mt-6">
-          <Alert tone={message.tone}>{message.text}</Alert>
-        </div>
-      )}
 
       {loadError ? (
         <div className="mt-6">
@@ -207,7 +200,10 @@ export default function SettingsPage() {
       ) : (
         <div className="mt-6 space-y-5">
           <Card className="p-5 sm:p-6">
-            <h2 className="text-lg font-semibold text-brand-dark">Account</h2>
+            <div className="flex items-center gap-2">
+              <User size={20} className="text-brand" />
+              <h2 className="text-lg font-semibold text-brand-dark">Account</h2>
+            </div>
             <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-mute">Name</dt>
@@ -215,7 +211,7 @@ export default function SettingsPage() {
               </div>
               <div>
                 <dt className="text-mute">Email</dt>
-                <dd className="font-medium text-ink">{profile.email}</dd>
+                <dd className="font-medium text-ink [overflow-wrap:anywhere]">{profile.email}</dd>
               </div>
               <div>
                 <dt className="text-mute">Member since</dt>
@@ -247,7 +243,7 @@ export default function SettingsPage() {
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   required
-                  className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm outline-none focus:border-brand"
+                  className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
                 />
               </div>
 
@@ -259,7 +255,7 @@ export default function SettingsPage() {
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="At least 8 characters (uppercase & number)"
                   required
-                  className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm outline-none focus:border-brand"
+                  className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
                 />
               </div>
 
@@ -270,16 +266,16 @@ export default function SettingsPage() {
                   value={confirmNewPassword}
                   onChange={(e) => setConfirmNewPassword(e.target.value)}
                   required
-                  className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm outline-none focus:border-brand"
+                  className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-xs text-mute cursor-pointer pt-1">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-mute">
                 <input
                   type="checkbox"
                   checked={showPasswords}
                   onChange={(e) => setShowPasswords(e.target.checked)}
-                  className="accent-brand"
+                  className="size-4 accent-brand"
                 />
                 Show passwords
               </label>
@@ -287,6 +283,7 @@ export default function SettingsPage() {
               <div className="pt-2">
                 <Button
                   type="submit"
+                  className="w-full sm:w-auto"
                   disabled={passwordLoading || !currentPassword || !newPassword || !confirmNewPassword}
                 >
                   {passwordLoading ? "Updating…" : "Update password"}
@@ -296,7 +293,8 @@ export default function SettingsPage() {
           </Card>
 
           <Card className="p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal size={20} className="text-brand" />
               <h2 className="text-lg font-semibold text-brand-dark">Preferences</h2>
             </div>
 
@@ -354,44 +352,65 @@ export default function SettingsPage() {
                 ))}
               </div>
             </fieldset>
+            {message?.where === "prefs" && (
+              <div className="mt-4">
+                <Alert tone={message.tone}>{message.text}</Alert>
+              </div>
+            )}
           </Card>
 
           <Card className="p-5 sm:p-6">
-            <h2 className="text-lg font-semibold text-brand-dark">Your data</h2>
+            <div className="flex items-center gap-2">
+              <Database size={20} className="text-brand" />
+              <h2 className="text-lg font-semibold text-brand-dark">Your data</h2>
+            </div>
             <p className="mt-1 text-sm text-mute">You can download or delete the data ClauseGuard holds about you.</p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button variant="secondary" onClick={handleExport} disabled={busy !== ""}>
+            <div className="mt-4 grid gap-3 sm:flex sm:flex-wrap">
+              <Button variant="secondary" onClick={handleExport} disabled={busy !== ""} className="w-full sm:w-auto">
                 {busy === "export" ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
                 Download my data
               </Button>
-              <Button variant="danger" onClick={handleDeleteLeases} disabled={busy !== ""}>
+              <Button variant="danger" onClick={handleDeleteLeases} disabled={busy !== ""} className="w-full sm:w-auto">
                 {busy === "leases" ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
                 Delete all my leases
               </Button>
             </div>
+            {message?.where === "data" && (
+              <div className="mt-4">
+                <Alert tone={message.tone}>{message.text}</Alert>
+              </div>
+            )}
           </Card>
 
           <Card className="border-bad-line p-5 sm:p-6">
-            <h2 className="text-lg font-semibold text-bad">Delete account</h2>
+            <div className="flex items-center gap-2">
+              <TriangleAlert size={20} className="text-bad" />
+              <h2 className="text-lg font-semibold text-bad">Delete account</h2>
+            </div>
             <p className="mt-1 text-sm text-mute">
               This deletes your leases, notice checks, timeline and preferences, and closes your account. It can't be undone.
             </p>
             <label htmlFor="confirm-delete" className="mt-4 block text-sm font-medium">
               Type <strong>DELETE</strong> to confirm
             </label>
-            <div className="mt-2 flex flex-wrap gap-3">
+            <div className="mt-2 grid gap-3 sm:flex sm:flex-wrap">
               <input
                 id="confirm-delete"
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
-                className="min-h-11 w-48 rounded-xl border border-line px-3"
+                className="min-h-[45px] w-full rounded-xl border border-line px-3 text-base sm:w-48"
                 autoComplete="off"
               />
-              <Button variant="danger" onClick={handleDeleteAccount} disabled={confirmText !== "DELETE" || busy !== ""}>
+              <Button variant="danger" onClick={handleDeleteAccount} disabled={confirmText !== "DELETE" || busy !== ""} className="w-full sm:w-auto">
                 {busy === "account" && <Loader2 size={16} className="animate-spin" />}
                 Delete my account
               </Button>
             </div>
+            {message?.where === "account" && (
+              <div className="mt-4">
+                <Alert tone={message.tone}>{message.text}</Alert>
+              </div>
+            )}
           </Card>
         </div>
       )}
