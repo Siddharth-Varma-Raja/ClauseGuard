@@ -23,6 +23,14 @@ export default function ExportDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const single = initialIds?.length === 1 ? events.find((e) => e.id === initialIds[0]) ?? null : null;
   const [chosen, setChosen] = useState<Set<string>>(new Set(initialIds ?? events.map((e) => e.id)));
+  const [closing, setClosing] = useState(false);
+
+  function slideDown(done: () => void) {
+    if (window.matchMedia("(max-width: 639px) and (prefers-reduced-motion: no-preference)").matches) {
+      setClosing(true);
+      setTimeout(done, 250);
+    } else done();
+  }
   const [reminder, setReminder] = useState(1);
   const [picking, setPicking] = useState(false);
   const [done, setDone] = useState("");
@@ -75,10 +83,10 @@ export default function ExportDialog({
       ref={dialogRef}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        slideDown(onClose);
       }}
       aria-labelledby="export-title"
-      className="m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-md animate-pop-in overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl backdrop:bg-ink/40"
+      className={`m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-md animate-pop-in overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl backdrop:bg-ink/40 max-sm:mb-0 max-sm:mt-auto max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] ${closing ? "max-sm:[animation:sheetDown_0.25s_ease-in_forwards]!" : "motion-safe:max-sm:[animation:sheetUp_0.32s_cubic-bezier(0.16,1,0.3,1)]!"}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
@@ -94,7 +102,7 @@ export default function ExportDialog({
             </p>
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-mute hover:bg-surface">
+        <button type="button" onClick={() => slideDown(onClose)} aria-label="Close" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-mute hover:bg-surface sm:size-9">
           <X size={20} />
         </button>
       </div>
@@ -105,7 +113,7 @@ export default function ExportDialog({
             <CircleCheck size={20} className="mt-0.5 shrink-0" aria-hidden />
             <p>{done}</p>
           </div>
-          <button type="button" onClick={onClose} className="mt-5 h-11 w-full cursor-pointer rounded-xl bg-brand text-sm font-semibold text-white">
+          <button type="button" onClick={() => slideDown(onClose)} className="mt-5 h-11 w-full cursor-pointer rounded-xl bg-brand text-sm font-semibold text-white">
             Done
           </button>
         </div>
@@ -116,7 +124,7 @@ export default function ExportDialog({
             <select
               value={reminder}
               onChange={(e) => setReminder(Number(e.target.value))}
-              className="cursor-pointer rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-brand-dark"
+              className="min-h-11 cursor-pointer rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-brand-dark sm:min-h-0"
             >
               {REMINDER_OPTIONS.map((o) => (
                 <option key={o.days} value={o.days}>
@@ -175,7 +183,7 @@ export default function ExportDialog({
                 type="button"
                 onClick={() => setPicking((v) => !v)}
                 aria-expanded={picking}
-                className="flex w-full cursor-pointer items-center justify-between text-sm"
+                className="flex min-h-11 w-full cursor-pointer items-center justify-between text-sm sm:min-h-0"
               >
                 <span className="text-mute">
                   {count === events.length ? `All ${count} upcoming dates` : `${count} of ${events.length} dates`}
@@ -195,7 +203,7 @@ export default function ExportDialog({
                           type="button"
                           aria-pressed={on}
                           onClick={() => toggle(event.id)}
-                          className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-surface"
+                          className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-surface sm:min-h-0"
                         >
                           <span className={cn("grid size-5 shrink-0 place-items-center rounded-md", on ? "bg-brand text-white" : "border-2 border-neu-line")}>
                             {on && <Check size={13} aria-hidden />}
