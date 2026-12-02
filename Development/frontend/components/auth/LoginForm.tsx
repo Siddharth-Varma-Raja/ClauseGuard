@@ -23,6 +23,12 @@ export default function LoginForm() {
 
   const router = useRouter();
 
+  function openReset() {
+    setIslogin(false);
+    setError("");
+    setSuccess("");
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -67,7 +73,14 @@ export default function LoginForm() {
 
           {error && (
             <div className="mb-4">
-              <Alert tone="error">{error}</Alert>
+              <Alert tone="error">
+                {error}
+                {error === "Incorrect email or password" && (
+                  <button type="button" onClick={openReset} className="ml-1 cursor-pointer font-semibold underline underline-offset-2">
+                    Reset your password
+                  </button>
+                )}
+              </Alert>
             </div>
           )}
 
@@ -98,9 +111,18 @@ export default function LoginForm() {
             </div>
 
             <div>
-              <label htmlFor="login-password" className="mb-1 block text-sm font-medium text-slate-700">
-                Password
-              </label>
+              <div className="mb-1 flex items-center justify-between">
+                <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">
+                  Password
+                </label>
+                <button
+                  type="button"
+                  onClick={openReset}
+                  className="-my-3 inline-flex min-h-[45px] cursor-pointer items-center text-sm font-semibold text-brand underline underline-offset-2 hover:text-brand-dark"
+                >
+                  Forgot password?
+                </button>
+              </div>
               <div className="relative">
                 <Lock size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-mute" />
                 <input
@@ -121,20 +143,6 @@ export default function LoginForm() {
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-
-              <div className="text-right">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIslogin(false);
-                    setError("");
-                    setSuccess("");
-                  }}
-                  className="inline-flex min-h-12 items-center text-sm text-brand-dark font-semibold hover:underline cursor-pointer"
-                >
-                  Forgot password?
-                </button>
-              </div>
             </div>
 
             <Button type="submit" size="lg" className="group w-full min-h-[45px] gap-2 active:scale-[0.98]" disabled={submitting}>
@@ -144,7 +152,7 @@ export default function LoginForm() {
           </form>
 
           <p className="mt-6 text-center text-sm text-slate-500">
-            Dont have an account?{" "}
+            Don't have an account?{" "}
             <Link
               href="/register"
               className="inline-flex items-center font-semibold text-brand hover:underline"
