@@ -13,7 +13,7 @@ import Pager from "./Pager";
 const HEADING_HEIGHT = 28;
 const ROW_HEIGHT = 66;
 const SUGGESTION_HEIGHT = 70;
-const FOOTER_SPACE = 72;
+
 const SMALLEST_BUDGET = 3 * ROW_HEIGHT + HEADING_HEIGHT;
 const PAST_GROUP = "Past and done";
 const LEASE_GROUP = "Found in your lease · not added yet";
@@ -100,7 +100,7 @@ export default function AgendaList({
     const wide = window.matchMedia("(min-width: 1024px)");
     const measure = () => {
       if (wide.matches) setBudget(Math.max(ROW_HEIGHT + HEADING_HEIGHT, body.clientHeight));
-      else setBudget(Math.max(SMALLEST_BUDGET, window.innerHeight - body.getBoundingClientRect().top - window.scrollY - FOOTER_SPACE));
+      else setBudget(Number.MAX_SAFE_INTEGER);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(body);
@@ -137,24 +137,24 @@ export default function AgendaList({
 
   const entries: Entry[] = day
     ? [
-        ...dayEvents
-          .filter((e) => matches(e.kind))
-          .map((event): Entry => ({ kind: "event", key: event.id, group: dayLabel(day), date: event.date, height: ROW_HEIGHT, event, moreDates: 0 })),
-        ...suggestionEntries,
-      ]
+      ...dayEvents
+        .filter((e) => matches(e.kind))
+        .map((event): Entry => ({ kind: "event", key: event.id, group: dayLabel(day), date: event.date, height: ROW_HEIGHT, event, moreDates: 0 })),
+      ...suggestionEntries,
+    ]
     : [
-        ...groupAgenda(collapseRepeats(upcoming.filter((e) => matches(e.kind))), today).flatMap((group) =>
-          group.items.map(
-            ({ event, moreDates }): Entry => ({ kind: "event", key: event.id, group: group.label, date: event.date, height: ROW_HEIGHT, event, moreDates }),
-          ),
+      ...groupAgenda(collapseRepeats(upcoming.filter((e) => matches(e.kind))), today).flatMap((group) =>
+        group.items.map(
+          ({ event, moreDates }): Entry => ({ kind: "event", key: event.id, group: group.label, date: event.date, height: ROW_HEIGHT, event, moreDates }),
         ),
-        ...suggestionEntries,
-        ...(showPast
-          ? past
-              .filter((e) => matches(e.kind))
-              .map((event): Entry => ({ kind: "event", key: event.id, group: PAST_GROUP, date: event.date, height: ROW_HEIGHT, event, moreDates: 0 }))
-          : []),
-      ];
+      ),
+      ...suggestionEntries,
+      ...(showPast
+        ? past
+          .filter((e) => matches(e.kind))
+          .map((event): Entry => ({ kind: "event", key: event.id, group: PAST_GROUP, date: event.date, height: ROW_HEIGHT, event, moreDates: 0 }))
+        : []),
+    ];
 
   const pages = paginate(entries, budget);
   const findPage = (test: (entry: Entry) => boolean) => Math.max(0, pages.findIndex((p) => p.some(test)));
@@ -202,7 +202,7 @@ export default function AgendaList({
   return (
     <section
       data-tour="event-list"
-      className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-[#d5e3e4] bg-white shadow-soft"
+      className="flex h-full min-h-0 flex-col rounded-2xl border border-[#d5e3e4] bg-white shadow-soft lg:overflow-hidden"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2.5 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
@@ -212,7 +212,7 @@ export default function AgendaList({
             aria-expanded={calendarOpen}
             aria-label={calendarOpen ? "Hide calendar" : "Show calendar"}
             className={cn(
-              "grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border lg:hidden",
+              "grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl border lg:hidden",
               calendarOpen ? "border-brand bg-brand-soft text-brand-dark" : "border-line bg-white text-mute",
             )}
           >
@@ -234,7 +234,32 @@ export default function AgendaList({
             <h2 className="text-sm font-semibold text-brand-dark">Upcoming dates</h2>
           )}
         </div>
-        <div role="group" aria-label="Filter dates" className="flex gap-1 text-[12.5px] font-semibold">
+        <div role="group" aria-label="Filter dates" className="relative grid w-full grid-cols-4 rounded-2xl border border-[#cfe1e2] bg-white p-1 sm:hidden">
+          <span
+            aria-hidden
+            className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/4)] rounded-xl bg-brand-dark transition-transform duration-300 ease-out motion-reduce:transition-none"
+            style={{ transform: `translateX(${(["all", ...KINDS] as string[]).indexOf(filter) * 100}%)` }}
+          />
+          {(["all", ...KINDS] as const).map((k) => {
+            const count = k === "all" ? counted.length : counted.filter((e) => e.kind === k).length;
+            return (
+              <button
+                key={k}
+                type="button"
+                onClick={() => chooseFilter(k)}
+                aria-pressed={filter === k}
+                className={cn(
+                  "relative flex min-h-[48px] cursor-pointer flex-col items-center justify-center rounded-xl text-xs font-semibold transition-colors duration-300 active:scale-95",
+                  filter === k ? "text-white" : "text-ink/70",
+                )}
+              >
+                <span className="text-base font-bold leading-tight">{count}</span>
+                {k === "all" ? "All" : KIND_STYLE[k].plural}
+              </button>
+            );
+          })}
+        </div>
+        <div role="group" aria-label="Filter dates" className="hidden gap-1 text-[12.5px] font-semibold sm:flex">
           {(["all", ...KINDS] as const).map((k) => {
             const count = k === "all" ? counted.length : counted.filter((e) => e.kind === k).length;
             return (
@@ -255,7 +280,7 @@ export default function AgendaList({
         </div>
       </div>
 
-      <div ref={bodyRef} className="min-h-0 flex-1 overflow-hidden">
+      <div ref={bodyRef} className="min-h-0 flex-1 lg:overflow-hidden">
         {visible.length === 0 ? (
           <div className="grid h-full min-h-56 place-items-center px-6 py-8 text-center">
             <div>
@@ -335,7 +360,7 @@ export default function AgendaList({
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-line bg-[#f2f7f7] px-3 py-2 text-[13px] font-semibold sm:px-4">
+      <div className="flex items-center justify-between gap-3 rounded-b-2xl border-t border-line bg-[#f2f7f7] px-3 py-2 text-[13px] font-semibold sm:px-4">
         {day ? (
           <button type="button" onClick={onClearDay} className="inline-flex cursor-pointer items-center gap-1.5 text-brand hover:underline">
             <ArrowLeft size={15} aria-hidden />

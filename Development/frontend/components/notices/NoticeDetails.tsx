@@ -98,9 +98,8 @@ function MoneyField({ label, name, values, onChange, fromLease = false }: { labe
         {label}
       </Label>
       <span
-        className={`flex h-11 items-center overflow-hidden rounded-xl border border-[#cfdcde] transition focus-within:border-brand focus-within:ring-3 focus-within:ring-brand/15 ${
-          fromLease ? "bg-brand-soft/30" : "bg-white"
-        }`}
+        className={`flex h-11 items-center overflow-hidden rounded-xl border border-[#cfdcde] transition focus-within:border-brand focus-within:ring-3 focus-within:ring-brand/15 ${fromLease ? "bg-brand-soft/30" : "bg-white"
+          }`}
       >
         <span className="grid h-full w-10 shrink-0 place-items-center border-r border-[#e1e9ea] bg-[#f4f8f8] font-semibold text-mute">€</span>
         <input
@@ -134,7 +133,7 @@ function QuestionRow({ item, value, missing, onChange }: { item: Question; value
         </p>
         <p className={`mt-0.5 text-xs ${missing ? "font-semibold text-bad" : "text-mute"}`}>{missing ? "Pick an answer" : item.hint}</p>
       </div>
-      <div role="radiogroup" aria-labelledby={`${item.name}-q`} className="flex shrink-0 self-start overflow-hidden rounded-lg border border-[#cfdcde] bg-white sm:self-auto">
+      <div role="radiogroup" aria-labelledby={`${item.name}-q`} className="grid shrink-0 grid-cols-3 overflow-hidden border rounded-xl border-[#cfdcde] bg-white sm:flex sm:self-auto sm:rounded-lg">
         {options.map((option, index) => (
           <button
             key={option.value}
@@ -142,9 +141,8 @@ function QuestionRow({ item, value, missing, onChange }: { item: Question; value
             role="radio"
             aria-checked={value === option.value}
             onClick={() => onChange(item.name, option.value)}
-            className={`h-9 cursor-pointer px-3.5 text-[13.5px] font-semibold transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${
-              index > 0 ? "border-l border-[#d5e3e4]" : ""
-            } ${value === option.value ? "bg-brand-dark text-white" : "text-ink hover:bg-surface"}`}
+            className={`h-[45px] cursor-pointer px-3.5 text-sm font-semibold transition active:scale-95 sm:h-9 sm:text-[13.5px] sm:active:scale-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${index > 0 ? "border-l border-[#d5e3e4]" : ""
+              } ${value === option.value ? "bg-brand-dark text-white" : "text-ink hover:bg-surface"}`}
           >
             {option.label}
           </button>
