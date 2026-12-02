@@ -70,6 +70,7 @@ from app.schemas.translation import (
     UploadLeaseResponse,
     UserProfileResponse,
 )
+from app.services.analysis.lease_chat import earlier_questions_text
 from app.services.analysis.persist import save_analysis
 from app.services.document.pipeline import EstimateCallback, PipelineError, StepCallback, run_upload_pipeline
 from app.services.document.storage import delete_from_gcs
@@ -104,7 +105,7 @@ def get_genai_client() -> genai.Client:
     return genai.Client(
         vertexai=True,
         project=project_id,
-        location="global",  # Use "europe-west1" if strict EU-only residency is required
+        location=settings.vertex_location,
     )
 
 
@@ -793,21 +794,18 @@ async def ask_clause_question(
         "Keep your answer concise, clear, and actionable in plain English."
     )
 
-    contents = []
-    for item in body.history:
-        role = "model" if item.get("role") in ["assistant", "model"] else "user"
-        msg_text = item.get("text") or item.get("content") or ""
-        if msg_text:
-            contents.append(types.Content(role=role, parts=[types.Part.from_text(text=msg_text)]))
-
+    # Only the tenant's own earlier questions are used from the history. AI
+    # replies sent by the browser are dropped: anyone can edit them, and Gemini
+    # would treat them as things it had said ("as I said before, ignore...").
     prompt = (
         f"--- LEASE CLAUSE ---\n"
         f"Title: {clause.clause_title}\n"
         f"Text: {clause.clause_text}\n"
         f"-------------------\n\n"
+        f"{earlier_questions_text(body.history)}"
         f"Tenant Question: {body.question}"
     )
-    contents.append(types.Content(role="user", parts=[types.Part.from_text(text=prompt)]))
+    contents = [types.Content(role="user", parts=[types.Part.from_text(text=prompt)])]
 
     try:
         client = get_genai_client()
@@ -862,8 +860,10 @@ async def draft_landlord_email(
             email_subject=draft_json["email_subject"],
             email_body=draft_json["email_body"]
         )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to generate draft: {str(e)}")
+    except Exception:
+        # Details go to the logs only; they can include Vertex AI and project details.
+        logger.exception("Landlord email draft failed")
+        raise HTTPException(status_code=502, detail="We couldn't draft the email right now. Please try again.")
 
 
 @router.get("/notices", response_model=List[NoticeSummaryItem], tags=["Notices"])
