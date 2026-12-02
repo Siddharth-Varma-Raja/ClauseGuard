@@ -77,7 +77,7 @@ export default function NoticeResultPage() {
   const shownOnPhone = (key: Tab) => (tab === key ? "flex" : "hidden lg:flex");
 
   return (
-    <div className="-m-6 min-h-screen bg-[#eaf1f2] p-4 sm:p-6 md:-m-8 md:p-8">
+    <div className="-m-5 min-h-screen bg-[#eaf1f2] p-4 sm:p-6 md:-m-8 md:p-8">
       <div className="mx-auto flex max-w-[1240px] flex-col lg:min-h-[calc(100dvh-4rem)]">
         <div className="mb-3 flex items-center justify-between gap-4">
           <Link href="/notices" className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
