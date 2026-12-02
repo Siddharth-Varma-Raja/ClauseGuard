@@ -61,8 +61,12 @@ class Settings(BaseSettings):
     # out login tokens without authentication.
     enable_dev_token: bool = False
 
-    # ── Gemini API Key (for chatbot) ──────────────────────────────────────────
-    gemini_api_key: str = ""
+    # ── Vertex AI (Gemini) ────────────────────────────────────────────────────
+    # Region Gemini requests are sent to. "global" lets Google process them in
+    # any region. The models ClauseGuard uses are not offered in an EU region
+    # for this project yet (checked 2026-12-02); switch to "europe-west1" or
+    # "eu" with VERTEX_LOCATION once they are.
+    vertex_location: str = "global"
 
     @property
     def cors_origins(self) -> list[str]:

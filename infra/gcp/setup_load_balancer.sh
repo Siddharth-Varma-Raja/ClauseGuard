@@ -11,7 +11,6 @@
 #   - Secrets created in Secret Manager:
 #       cg-database-url        mysql+aiomysql://USER:PW@/clauseguard?unix_socket=/cloudsql/PROJECT:europe-west1:clauseguard-db
 #       cg-database-url-sync   mysql+pymysql://USER:PW@/clauseguard?unix_socket=/cloudsql/PROJECT:europe-west1:clauseguard-db
-#       cg-gemini-api-key      Gemini API key
 #   - You control DNS for clauseguard.ie
 # =============================================================================
 set -euo pipefail
@@ -105,8 +104,17 @@ step_iam() {
               roles/secretmanager.secretAccessor; do
     _bind_role "${PROJECT_ID}" "${role}"
   done
-  # Firebase Auth admin (revoke tokens, get user, password-reset links) is
+  # Vertex AI (Gemini): a custom role that can only call models. The predefined
+  # roles/aiplatform.user could also create endpoints and training jobs.
+  gcloud iam roles describe clauseguardGeminiCaller --project="${PROJECT_ID}" >/dev/null 2>&1 || \
+    gcloud iam roles create clauseguardGeminiCaller --project="${PROJECT_ID}" \
+      --title="ClauseGuard Gemini caller" --stage=GA \
+      --permissions=aiplatform.endpoints.predict
+  _bind_role "${PROJECT_ID}" "projects/${PROJECT_ID}/roles/clauseguardGeminiCaller"
+  # Firebase Auth admin (revoke tokens on logout/delete, password-reset links)
+  # has no narrower predefined role that can revoke tokens, so it stays. It is
   # granted in the FIREBASE project, which may be a different project.
+  # Storage is granted per bucket in step_bucket, never project-wide.
   # Token verification itself needs no IAM, only the correct project ID.
   for role in roles/firebaseauth.admin roles/serviceusage.serviceUsageConsumer; do
     _bind_role "${FIREBASE_PROJECT_ID}" "${role}"
@@ -129,11 +137,16 @@ step_bucket() {
     gcloud storage buckets update "gs://${b}" --lifecycle-file=/tmp/cg-staging-lifecycle.json
   done
 
-  # App service account: read/write/delete in all three buckets.
+  # App service account: read/write/delete in these three buckets only.
   for b in "${BUCKET}" "${DOCAI_IN_BUCKET}" "${DOCAI_OUT_BUCKET}"; do
     gcloud storage buckets add-iam-policy-binding "gs://${b}" \
       --member="serviceAccount:${SA}" --role=roles/storage.objectAdmin >/dev/null
   done
+  # Trained model bucket: read-only, so a compromised API can't replace the model.
+  if [[ -n "${MODEL_BUCKET:-}" ]]; then
+    gcloud storage buckets add-iam-policy-binding "gs://${MODEL_BUCKET}" \
+      --member="serviceAccount:${SA}" --role=roles/storage.objectViewer >/dev/null
+  fi
 
   # Document AI's own service agent reads the input and writes the output.
   local num; num="$(gcloud projects describe "${PROJECT_ID}" --format='value(projectNumber)')"
@@ -155,7 +168,7 @@ step_build() {
 _image() { cat "${SCRIPT_DIR}/.last_image" 2>/dev/null || echo "${IMAGE}"; }
 
 _common_env="GCP_PROJECT_ID=${PROJECT_ID},GCP_LOCATION=eu,DOC_AI_PROCESSOR_ID=${DOC_AI_PROCESSOR_ID},GCS_BUCKET_NAME=${BUCKET},GCS_INPUT_BUCKET=${DOCAI_IN_BUCKET},GCS_OUTPUT_BUCKET=${DOCAI_OUT_BUCKET},FIREBASE_CREDENTIALS_JSON=,FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}"
-_common_secrets="DATABASE_URL=cg-database-url:latest,DATABASE_URL_SYNC=cg-database-url-sync:latest,GEMINI_API_KEY=cg-gemini-api-key:latest"
+_common_secrets="DATABASE_URL=cg-database-url:latest,DATABASE_URL_SYNC=cg-database-url-sync:latest"
 
 # ── 5. Migrations as a Cloud Run Job (never on service start-up) ─────────────
 step_migrate() {
