@@ -166,7 +166,7 @@ export default function NoticesPage() {
   const hasSide = step === 1 || type !== "other" || !!lease;
 
   return (
-    <div className="-m-6 min-h-screen bg-[#eaf1f2] p-4 sm:p-6 md:-m-8 md:p-8">
+    <div className="-m-5 min-h-screen bg-[#eaf1f2] p-4 sm:p-6 md:-m-8 md:p-8">
       <div className="mx-auto flex max-w-[1240px] flex-col lg:min-h-[calc(100dvh-4rem)]">
         <div className="flex items-start justify-between gap-4">
           <div data-tour="notice-intro">
