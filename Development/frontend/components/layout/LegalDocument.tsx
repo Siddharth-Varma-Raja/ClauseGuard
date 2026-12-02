@@ -1,4 +1,4 @@
-import { ChevronDown, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 type Section = { heading: string; body: string; Icon?: LucideIcon };
 
@@ -38,31 +38,18 @@ export default function LegalDocument({ title, intro, updated, sections = [], to
 
       {sections.length > 0 && (
         <div data-tour={tourSections}>
-          <div className="mt-4 divide-y divide-line lg:hidden">
-            {sections.map(({ heading, body, Icon }, index) => (
-              <details key={heading} open={index === 0} className="group">
-                <summary className="flex min-h-[60px] cursor-pointer list-none items-center gap-3 py-3 [&::-webkit-details-marker]:hidden">
-                  <SectionIcon Icon={Icon} />
-                  <h2 className="min-w-0 flex-1 font-semibold text-brand-dark">{heading}</h2>
-                  <ChevronDown size={18} className="shrink-0 text-mute transition-transform duration-300 group-open:rotate-180" aria-hidden />
-                </summary>
-                <p className="pb-5 leading-relaxed text-ink/85">{body}</p>
-              </details>
-            ))}
-          </div>
-
-          <div className="mt-10 hidden grid-cols-[13rem_minmax(0,1fr)] gap-12 lg:grid">
-            <nav aria-label="On this page">
-              <div className="sticky top-24">
-                <p className="text-sm font-semibold text-brand-dark">On this page</p>
+          <div className="mt-8 lg:mt-10 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12">
+            <nav aria-label="On this page" className="mb-8 border-b border-line pb-8 lg:mb-0 lg:border-0 lg:pb-0">
+              <div className="lg:sticky lg:top-24">
+                <p className="font-display text-lg font-semibold text-brand-dark lg:font-sans lg:text-sm">On this page</p>
                 <ul className="mt-3 border-l border-line">
-                  {sections.map(({ heading }) => (
+                  {sections.map(({ heading }, index) => (
                     <li key={heading}>
                       <a
                         href={`#${toId(heading)}`}
-                        className="-ml-px block border-l-2 border-transparent py-1.5 pl-4 text-sm text-mute transition-colors hover:border-brand hover:text-brand-dark"
+                        className="-ml-px flex min-h-11 items-center border-l-2 border-transparent py-1.5 pl-4 font-medium text-brand transition-colors hover:border-brand hover:text-brand-dark lg:min-h-0 lg:font-normal lg:text-sm lg:text-mute"
                       >
-                        {heading}
+                        {index + 1}. {heading}
                       </a>
                     </li>
                   ))}
