@@ -42,6 +42,7 @@ from app.models.review import (
     SourceType,
 )
 from app.models.timeline import TimelineEvent
+from app.models.topic_correction import TopicCorrection
 from app.models.user import AuditLog, User
 from language_stream.action_list import prioritise
 from app.schemas.translation import (
@@ -49,6 +50,7 @@ from app.schemas.translation import (
     AnalysisSummary,
     AnalysisVersionItem,
     ClauseItem,
+    CorrectionOut,
     ClauseQuestionRequest,
     ClauseQuestionResponse,
     ClauseReviewedRequest,
@@ -276,6 +278,16 @@ async def get_analysis(
         if action_list:
             top_actions = prioritise(action_list)
 
+        corrections = {
+            row.clause_review_id: row
+            for row in (await db.execute(
+                select(TopicCorrection).where(
+                    TopicCorrection.user_id == current_user.id,
+                    TopicCorrection.clause_review_id.in_([c.id for c in review.clauses]),
+                )
+            )).scalars()
+        }
+
         for c in review.clauses:
             steps: List[str] = []
             if c.suggested_steps:
@@ -309,6 +321,14 @@ async def get_analysis(
                     next_steps=steps,
                     sources=sources,
                     reviewed=c.is_reviewed,
+                    topic=c.topic,
+                    correction=(
+                        CorrectionOut(
+                            id=corrections[c.id].id, topic=corrections[c.id].user_topic,
+                            note=corrections[c.id].note, status=corrections[c.id].status,
+                            created_at=corrections[c.id].created_at.isoformat(),
+                        ) if c.id in corrections else None
+                    ),
                 )
             )
 

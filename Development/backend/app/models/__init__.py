@@ -11,6 +11,7 @@ from app.models.review import (
     SourceType,
     RISK_COLOR_MAP,
 )
+from app.models.topic_correction import CorrectionStatus, TopicCorrection
 from app.models.timeline import EventKindEnum, TimelineEvent
 from app.models.user import AuditLog, User, UserRole
 
@@ -35,4 +36,6 @@ __all__ = [
     "TimelineEvent",
     "EventKindEnum",
     "UserPreference",
+    "TopicCorrection",
+    "CorrectionStatus",
 ]
