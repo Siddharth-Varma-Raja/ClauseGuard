@@ -59,7 +59,7 @@ export default function MobileSummary({
 
     return (
         <section aria-label="Summary of your lease" className="mt-4 grid gap-4 md:hidden">
-            <div data-tour="rating-tiles" className={cn("animate-fade-up rounded-3xl border border-t-4 border-line bg-white p-5 shadow-soft", STATUS[level].border)}>
+            <div data-tour="verdict-banner" className={cn("animate-fade-up rounded-3xl border border-t-4 border-line bg-white p-5 shadow-soft", STATUS[level].border)}>
                 <span className={cn("inline-flex animate-pop-in items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold [animation-delay:200ms]", STATUS[level].soft, STATUS[level].text)}>
                     <LevelIcon size={14} aria-hidden />
                     {STATUS[level].label} overall
@@ -91,10 +91,10 @@ export default function MobileSummary({
                 )}
             </div>
 
-            <div data-tour="clause-cards" className="animate-fade-up rounded-3xl border border-line bg-white p-4 shadow-soft [animation-delay:120ms]">
+            <div className="animate-fade-up rounded-3xl border border-line bg-white p-4 shadow-soft [animation-delay:120ms]">
                 <h2 className="px-1 font-semibold text-ink">Clauses by risk</h2>
                 <p className="px-1 text-sm text-mute">Tap a colour to see its clauses.</p>
-                <div role="tablist" aria-label="Clauses by risk" className="mt-3 grid grid-cols-2 gap-2.5">
+                <div role="tablist" aria-label="Clauses by risk" data-tour="rating-tiles" className="mt-3 grid grid-cols-2 gap-2.5">
                     {STATUS_ORDER.map((key, index) => {
                         const Icon = STATUS[key].Icon;
                         const selected = group === key;
@@ -124,7 +124,7 @@ export default function MobileSummary({
                     })}
                 </div>
 
-                <div id="risk-panel" role="tabpanel" key={group} className="mt-4 animate-fade-up">
+                <div id="risk-panel" role="tabpanel" key={group} data-tour="clause-cards" className="mt-4 animate-fade-up">
                     {group !== "grey" && (
                         <p className="px-1 text-sm text-mute">
                             <b className={cn("font-semibold", STATUS[group].text)}>
@@ -250,7 +250,7 @@ function KeyFacts({ analysis }: { analysis: Analysis }) {
     ];
 
     return (
-        <div className="mt-3 rounded-2xl border border-line px-4 py-1">
+        <div data-tour="key-details" className="mt-3 rounded-2xl border border-line px-4 py-1">
             {analysis.propertyAddress && <p className="border-b border-line py-3 text-sm text-ink">{analysis.propertyAddress}</p>}
             <dl>
                 {facts.map(({ label, value, note, sub }) => (

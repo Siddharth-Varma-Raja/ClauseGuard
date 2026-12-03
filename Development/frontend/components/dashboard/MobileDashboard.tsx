@@ -105,7 +105,7 @@ export default function MobileDashboard({
             </div>
 
             {main && (
-                <section aria-label="Your leases" className="mt-5 animate-fade-up [animation-delay:100ms]">
+                <section data-tour="spotlight" aria-label="Your leases" className="mt-5 animate-fade-up [animation-delay:100ms]">
                     {leases.length > 1 && <p className="mb-2 text-sm font-semibold text-mute">Needs your attention most</p>}
                     <LeaseCard lease={main} />
 
@@ -142,7 +142,7 @@ export default function MobileDashboard({
                 </section>
             )}
 
-            <section className="mt-8 animate-fade-up [animation-delay:200ms]">
+            <section data-tour="action-list" className="mt-8 animate-fade-up [animation-delay:200ms]">
                 <div className="flex items-end justify-between">
                     <h2 className="font-display text-xl font-semibold text-brand-dark">Your next steps</h2>
                     {items.length > 0 && <p className="text-sm text-mute">{items.length} in total</p>}
@@ -181,7 +181,7 @@ export default function MobileDashboard({
             </section>
 
             {upcoming.length > 0 && (
-                <section className="mt-8 animate-fade-up [animation-delay:300ms]">
+                <section data-tour="timeline-strip" className="mt-8 animate-fade-up [animation-delay:300ms]">
                     <div className="flex items-center justify-between">
                         <h2 className="font-display text-xl font-semibold text-brand-dark">Coming up</h2>
                         <Link href="/timeline" className="inline-flex min-h-12 items-center gap-1 text-sm font-semibold text-brand">

@@ -1,12 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Ban, ChevronDown, ChevronLeft, ChevronRight, DoorOpen, Euro, Flag, Handshake, House, KeyRound, ListChecks, Printer, ReceiptText, SearchX } from "lucide-react";
+import { Ban, ChevronDown, ChevronLeft, ChevronRight, DoorOpen, Euro, Flag, Handshake, House, KeyRound, ListChecks, Printer, ReceiptText, SearchX, Star } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Tooltip from "@/components/ui/Tooltip";
 import BottomSheet from "@/components/ui/BottomSheet";
-import type { ActionGroup, ActionItem, ActionList, Clause } from "@/lib/notice-types";
-import { actionGroups, clauseFor, clauseNumber } from "@/lib/actionList";
+import type { ActionGroup, ActionItem, ActionList, Clause, TopAction } from "@/lib/notice-types";
+import { ACTION_GROUPS, actionCount, actionGroups, clauseFor, clauseNumber } from "@/lib/actionList";
 import { clauseTopic } from "@/lib/topics";
 import { cn } from "@/lib/cn";
 
@@ -44,13 +44,21 @@ function printCard() {
   window.print();
 }
 
+const COLUMNS = "sm:grid-cols-[minmax(0,1fr)_96px_132px]";
+
+function groupLabel(key: ActionGroup) {
+  return ACTION_GROUPS.find((g) => g.key === key)?.label ?? "";
+}
+
 function Row({
   item,
+  tag,
   clause,
   onView,
   onCorrect,
 }: {
   item: ActionItem;
+  tag?: string;
   clause: Clause | undefined;
   onView: (clause: Clause) => void;
   onCorrect?: (clause: Clause) => void;
@@ -58,7 +66,10 @@ function Row({
   const number = clauseNumber(item.clause);
   return (
     <>
-      <p className="min-w-0 text-[15px] leading-relaxed text-ink max-sm:line-clamp-3 print:!line-clamp-none max-sm:font-serif max-sm:text-[#1d2a30]">{item.quote}</p>
+      <div className="min-w-0">
+        {tag && <span className="mb-1.5 inline-block rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-dark">{tag}</span>}
+        <p className="text-[15px] leading-relaxed text-ink max-sm:line-clamp-3 print:!line-clamp-none max-sm:font-serif max-sm:text-[#1d2a30]">{item.quote}</p>
+      </div>
       <div className="flex items-center gap-2 sm:contents">
         {clause ? (
           <button
@@ -176,10 +187,7 @@ function Group({
               {items.map((item, i) => (
                 <li
                   key={`${clauseNumber(item.clause)}-${i}`}
-                  className={cn(
-                    "flex flex-col gap-2 px-4 py-3 sm:grid sm:grid-cols-[minmax(0,1fr)_96px_132px] sm:gap-x-4",
-                    i >= VISIBLE && !all && "hidden print:grid",
-                  )}
+                  className={cn("gap-2 px-4 py-3 sm:gap-x-4", COLUMNS, i >= VISIBLE && !all ? "hidden print:grid" : "flex flex-col sm:grid")}
                 >
                   <Row item={item} clause={find(item)} onView={onView} onCorrect={onCorrect} />
                 </li>
@@ -194,6 +202,52 @@ function Group({
             )}
           </div>
         </div>
+      </div>
+    </section>
+  );
+}
+
+function TopList({
+  items,
+  find,
+  onView,
+  onCorrect,
+}: {
+  items: TopAction[];
+  find: (item: ActionItem) => Clause | undefined;
+  onView: (clause: Clause) => void;
+  onCorrect?: (clause: Clause) => void;
+}) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="animate-fade-up overflow-hidden rounded-2xl border border-brand/30 bg-white break-inside-avoid print:!animate-none max-sm:shadow-soft">
+      <div className="flex min-h-[60px] items-center gap-3 px-4 py-3">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-dark text-white max-sm:size-10 max-sm:rounded-xl">
+          <Star size={16} aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <h3 id={id} className="font-semibold text-ink">
+            Most important
+          </h3>
+          <span className="block text-sm text-mute">Read these first.</span>
+        </span>
+        <span className="rounded-full bg-brand-dark px-2.5 py-0.5 text-xs font-bold tabular-nums text-white" aria-label={`${items.length} items`}>
+          {items.length}
+        </span>
+      </div>
+      <div className="border-t border-line">
+        <div className={cn("hidden gap-x-4 bg-surface/70 px-4 py-2 text-xs font-bold uppercase tracking-wide text-mute sm:grid", COLUMNS)}>
+          <span>What your lease says</span>
+          <span>Clause</span>
+          <span className="sr-only">Actions</span>
+        </div>
+        <ol className="row-in divide-y divide-line print:[&>li]:!animate-none">
+          {items.map((item, i) => (
+            <li key={`${clauseNumber(item.clause)}-${i}`} className={cn("flex flex-col gap-2 px-4 py-3 sm:grid sm:gap-x-4", COLUMNS)}>
+              <Row item={item} tag={groupLabel(item.group)} clause={find(item)} onView={onView} onCorrect={onCorrect} />
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );
@@ -365,8 +419,10 @@ export default function LeaseActionList({
   onView,
   onCorrect,
   showHeader = true,
+  topActions,
 }: {
   actionList: ActionList;
+  topActions?: TopAction[] | null;
   clauses: Clause[];
   onView: (clause: Clause) => void;
   onCorrect?: (clause: Clause) => void;
@@ -375,6 +431,9 @@ export default function LeaseActionList({
   const groups = actionGroups(actionList);
   const find = (item: ActionItem) => clauseFor(item, clauses);
   const [openKeys, setOpenKeys] = useState<ActionGroup[]>(() => groups.filter((g) => g.open).map((g) => g.key));
+  const top = topActions && topActions.length > 0 ? topActions : null;
+  const [showAll, setShowAll] = useState(!top);
+  const total = actionCount(actionList);
 
   function toggle(key: ActionGroup) {
     setOpenKeys((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]));
@@ -411,11 +470,31 @@ export default function LeaseActionList({
         </div>
       ) : (
         <>
-          <MobileGroups groups={groups} find={find} onView={onView} onCorrect={onCorrect} spaced={showHeader} />
-          <div className={cn("space-y-3 max-sm:hidden print:!block", showHeader && "mt-4")}>
-            {groups.map((g, index) => (
-              <Group key={g.key} delay={index} groupKey={g.key} label={g.label} Icon={ICONS[g.key]} items={g.items} open={openKeys.includes(g.key)} onToggle={() => toggle(g.key)} find={find} onView={onView} onCorrect={onCorrect} />
-            ))}
+          {top && (
+            <>
+              <div className={cn(showHeader && "mt-4")}>
+                <TopList items={top} find={find} onView={onView} onCorrect={onCorrect} />
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAll(!showAll)}
+                aria-expanded={showAll}
+                aria-controls="all-actions"
+                className="mt-3 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-white px-4 text-sm font-semibold text-brand-dark shadow-soft transition-transform hover:border-brand hover:bg-brand-soft active:scale-95 max-sm:min-h-[45px] max-sm:w-full max-sm:justify-center print:hidden"
+              >
+                {showAll ? "Hide the full list" : `Show all actions (${total})`}
+                <ChevronDown size={16} aria-hidden className={cn("transition-transform duration-300", showAll && "rotate-180")} />
+              </button>
+            </>
+          )}
+          <div id="all-actions" className={cn(!showAll && "hidden print:block", top && "mt-5")}>
+            {top && <h3 className="mb-3 px-1 text-sm font-semibold text-ink max-sm:hidden print:!block">All actions by type</h3>}
+            <MobileGroups groups={groups} find={find} onView={onView} onCorrect={onCorrect} spaced={showHeader && !top} />
+            <div className={cn("space-y-3 max-sm:hidden print:!block", showHeader && !top && "mt-4")}>
+              {groups.map((g, index) => (
+                <Group key={g.key} delay={index} groupKey={g.key} label={g.label} Icon={ICONS[g.key]} items={g.items} open={openKeys.includes(g.key)} onToggle={() => toggle(g.key)} find={find} onView={onView} onCorrect={onCorrect} />
+              ))}
+            </div>
           </div>
         </>
       )}

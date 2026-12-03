@@ -1,4 +1,4 @@
-import type { ActionList, Analysis, Clause, Status } from "./notice-types";
+import type { ActionList, Analysis, Clause, Status, TopAction } from "./notice-types";
 
 export const SAMPLE_ID = "sample";
 export const SAMPLE_UPDATED_ID = "sample-v2";
@@ -227,6 +227,14 @@ const ACTION_LIST: ActionList = {
   unpaid_rent: [],
 };
 
+const TOP_ACTIONS: TopAction[] = [
+  { ...quote(3), group: "charges" },
+  { ...quote(5), group: "not_allowed" },
+  { ...quote(4), group: "tenant_must" },
+  { ...quote(13), group: "ending_lease" },
+  { ...quote(7), group: "landlord_may" },
+];
+
 export const SAMPLE_LEASE: Analysis = {
   id: SAMPLE_ID,
   fileName: "Sample lease - 12 Harbour View",
@@ -240,6 +248,7 @@ export const SAMPLE_LEASE: Analysis = {
   pageCount: 5,
   clauses: CLAUSES,
   actionList: ACTION_LIST,
+  topActions: TOP_ACTIONS,
 };
 
 function countStatuses(clauses: Clause[]) {

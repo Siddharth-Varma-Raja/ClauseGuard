@@ -5,7 +5,8 @@ import { day, score } from "./shared";
 const RESULT: Record<ModelVersion["result"], { label: string; chip: string }> = {
   live: { label: "Current model", chip: "bg-ok-bg text-ok ring-ok-line" },
   running: { label: "Testing", chip: "bg-brand-soft text-brand-dark ring-brand/20" },
-  kept: { label: "Kept previous, score not higher", chip: "bg-warn-bg text-warn ring-warn-line" },
+  draft: { label: "Waiting for approval", chip: "bg-white text-brand-dark ring-brand" },
+  kept: { label: "Not used", chip: "bg-warn-bg text-warn ring-warn-line" },
   replaced: { label: "Replaced", chip: "bg-neu-bg text-neu ring-neu-line" },
   failed: { label: "Failed", chip: "bg-bad-bg text-bad ring-bad-line" },
 };

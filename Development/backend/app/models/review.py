@@ -148,6 +148,9 @@ class ClauseReview(Base):
     clause_text: Mapped[Text] = mapped_column(Text, nullable=False)
     page: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     confidence: Mapped[str] = mapped_column(String(32), nullable=False, default="high")
+    topic: Mapped[str | None] = mapped_column(
+        String(32), nullable=True, comment="Topic the classifier gave this clause (deposit, access, ...)",
+    )
 
     # ── Risk assessment ────────────────────────────────────────────────────────
     risk_level: Mapped[RiskLevel] = mapped_column(
