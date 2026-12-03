@@ -5,7 +5,8 @@ import { score } from "./shared";
 const KEY: { result: ModelVersion["result"]; label: string; swatch: string }[] = [
   { result: "live", label: "Current model", swatch: "bg-brand" },
   { result: "replaced", label: "Replaced", swatch: "bg-[#9fc7cb]" },
-  { result: "kept", label: "Kept previous", swatch: "border border-dashed border-warn-solid bg-warn-bg" },
+  { result: "draft", label: "Waiting for approval", swatch: "border border-dashed border-brand bg-white" },
+  { result: "kept", label: "Not used", swatch: "border border-dashed border-warn-solid bg-warn-bg" },
   { result: "running", label: "Testing now", swatch: "border border-dashed border-brand bg-brand-soft" },
   { result: "failed", label: "Failed", swatch: "border border-dashed border-bad-solid bg-bad-bg" },
 ];
@@ -13,6 +14,7 @@ const KEY: { result: ModelVersion["result"]; label: string; swatch: string }[] =
 const BAR: Record<ModelVersion["result"], string> = {
   live: "bg-brand",
   replaced: "bg-[#9fc7cb]",
+  draft: "border-2 border-b-0 border-dashed border-brand bg-white",
   kept: "border border-b-0 border-dashed border-warn-solid bg-warn-bg",
   failed: "border border-b-0 border-dashed border-bad-solid bg-bad-bg",
   running: "border-2 border-b-0 border-dashed border-brand bg-[repeating-linear-gradient(45deg,#fff_0_6px,var(--color-brand-soft)_6px_12px)]",

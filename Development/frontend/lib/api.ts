@@ -406,3 +406,4 @@ export const getModelSummary = () => requestUncached<ModelSummary>("/admin/model
 export const getModelVersions = () => requestUncached<ModelVersion[]>("/admin/model/versions");
 export const getLatestRetrain = () => requestUncached<RetrainRun | null>("/admin/retrain/latest");
 export const startRetrain = () => request<RetrainRun>("/admin/retrain", { method: "POST" });
+export const makeCurrentModel = (runId: string) => request<RetrainRun>(`/admin/retrain/${id(runId)}/deploy`, { method: "POST" });

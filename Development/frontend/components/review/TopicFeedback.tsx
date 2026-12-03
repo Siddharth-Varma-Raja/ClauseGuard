@@ -121,9 +121,7 @@ export default function TopicFeedback({
             <p className="font-semibold text-ink">{justSent ? "Thanks, we got it." : `You suggested: ${topicLabel(sent.topic, topics)}`}</p>
             <p className="mt-0.5 text-mute">
               {justSent ? (
-                <>
-                  You suggested <b className="font-semibold text-ink">{topicLabel(sent.topic, topics)}</b>. Our team will check it before it is used.
-                </>
+                "Our team will check the topic."
               ) : (
                 <>
                   {STATE[sent.status].title} · sent {fmtDate(sent.createdAt.slice(0, 10))}
@@ -182,7 +180,7 @@ export default function TopicFeedback({
             className="mt-1.5 w-full resize-none rounded-xl border border-[#cdd8db] bg-white px-3 py-2.5 text-[15px] text-ink placeholder:text-[#8a989e] focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
           />
           <p id={`${ids}-note-hint`} className="mt-1 flex justify-between gap-3 text-xs text-mute">
-            <span>Don't include names, addresses or other personal details.</span>
+            <span>Please don&apos;t include names, addresses or other personal details. Our team reads your suggestion without your name.</span>
             <span className="shrink-0 tabular-nums">
               {note.length}/{NOTE_MAX}
             </span>
@@ -220,7 +218,7 @@ export default function TopicFeedback({
 
           <p className="mt-3 flex gap-2 text-xs leading-relaxed text-mute">
             <Lock size={13} aria-hidden className="mt-0.5 shrink-0" />
-            Your suggestion is reviewed by the ClauseGuard team without your name. Your lease stays inside ClauseGuard and is never sent to a public AI service.
+            Your lease stays inside ClauseGuard and is never sent to a public AI service.
           </p>
         </form>
       )}
