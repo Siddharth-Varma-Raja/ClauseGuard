@@ -226,7 +226,7 @@ export default function TimelinePage() {
   };
 
   return (
-    <div className="-m-6 min-h-screen bg-[#eaf1f2] p-4 sm:p-6 md:-m-8 md:p-8">
+    <div className="-m-5 min-h-screen bg-[#eaf1f2] p-4 sm:p-6 md:-m-8 md:p-8">
       <div className="mx-auto flex max-w-[1320px] flex-col lg:h-[calc(100dvh-4rem)] lg:min-h-[520px]">
         <div data-tour="timeline-summary" className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">

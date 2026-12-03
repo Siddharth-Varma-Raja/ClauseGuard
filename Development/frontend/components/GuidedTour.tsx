@@ -21,26 +21,72 @@ export function hasSeenTour(tourId: string) {
   }
 }
 
+
+const ONBOARDING_KEY = "clauseguard-onboarding";
+
+export function startOnboarding(uid: string) {
+  try {
+    sessionStorage.setItem(ONBOARDING_KEY, uid);
+  } catch {
+
+  }
+}
+
+export function endOnboarding() {
+  try {
+    sessionStorage.removeItem(ONBOARDING_KEY);
+  } catch {
+
+  }
+}
+
+export function isOnboarding(uid: string | undefined) {
+  if (!uid) return false;
+  try {
+    return sessionStorage.getItem(ONBOARDING_KEY) === uid;
+  } catch {
+    return false;
+  }
+}
+
+function topCover(target: Element) {
+  let bottom = 0;
+  document.querySelectorAll("header, .sticky").forEach((el) => {
+    const style = getComputedStyle(el);
+    const top = parseFloat(style.top);
+    if (el.contains(target) || target.contains(el) || !el.getClientRects().length) return;
+    if (style.position !== "sticky" || Number.isNaN(top) || top > 80) return;
+    bottom = Math.max(bottom, top + el.getBoundingClientRect().height);
+  });
+  return bottom;
+}
+
 function markTourSeen(tourId: string) {
   try {
     localStorage.setItem(storageKey(tourId), "yes");
   } catch {
-    // the tour will just show again next time
+
   }
 }
 
 export default function GuidedTour({
   tourId,
-  steps,
+  steps: allSteps,
   onClose,
 }: {
   tourId: string;
   steps: TourStep[];
   onClose: () => void;
 }) {
+  const [steps] = useState(() => {
+    const shown = allSteps.filter((s) => Array.from(document.querySelectorAll(`[data-tour="${s.target}"]`)).some((el) => el.getClientRects().length > 0));
+    return shown.length ? shown : allSteps;
+  });
   const [index, setIndex] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const nextButtonRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [mobile] = useState(() => window.matchMedia("(max-width: 639px)").matches);
 
   const step = steps[index];
   const isLast = index === steps.length - 1;
@@ -60,11 +106,19 @@ export default function GuidedTour({
       return () => cancelAnimationFrame(frame);
     }
 
-    element.scrollIntoView({ behavior: "smooth", block: "center" });
+    const tall = element.getBoundingClientRect().height > window.innerHeight * 0.4;
+    if (mobile) window.scrollTo({ top: element.getBoundingClientRect().top + window.scrollY - topCover(element) - 16, behavior: "smooth" });
+    else if (tall) window.scrollTo({ top: element.getBoundingClientRect().top + window.scrollY - 80, behavior: "smooth" });
+    else element.scrollIntoView({ behavior: "smooth", block: "center" });
 
     function measure() {
       const rect = element!.getBoundingClientRect();
-      setBox({ top: rect.top, left: rect.left, width: rect.width, height: rect.height });
+      let height = tall ? Math.min(rect.height, window.innerHeight * 0.45) : rect.height;
+      if (mobile) {
+        const space = window.innerHeight - (cardRef.current?.offsetHeight ?? 260) - PADDING * 2 - rect.top;
+        height = Math.max(32, Math.min(rect.height, space));
+      }
+      setBox({ top: rect.top, left: rect.left, width: rect.width, height });
     }
 
     const frame = requestAnimationFrame(measure);
@@ -76,7 +130,15 @@ export default function GuidedTour({
       window.removeEventListener("scroll", measure, true);
       window.removeEventListener("resize", measure);
     };
-  }, [step]);
+  }, [step, mobile]);
+
+  useEffect(() => {
+    if (!mobile) return;
+    document.body.style.paddingBottom = "60vh";
+    return () => {
+      document.body.style.paddingBottom = "";
+    };
+  }, [mobile]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -117,9 +179,16 @@ export default function GuidedTour({
 
       <div className="absolute inset-0" />
       <div
-        className="absolute rounded-3xl bg-white p-5 text-ink shadow-2xl transition-all duration-300 ease-out"
-        style={{ width: cardWidth, ...cardStyle }}
+        ref={cardRef}
+        className={cn(
+          "absolute bg-white p-5 text-ink shadow-2xl",
+          mobile
+            ? "inset-x-0 bottom-0 rounded-t-3xl pb-[max(1.25rem,env(safe-area-inset-bottom))] animate-sheet-up"
+            : "rounded-3xl transition-all duration-300 ease-out",
+        )}
+        style={mobile ? undefined : { width: cardWidth, ...cardStyle }}
       >
+        {mobile && <span aria-hidden className="mx-auto -mt-2 mb-3 block h-1 w-10 rounded-full bg-line" />}
         <div className="flex items-start justify-between gap-3">
           <p className="text-sm font-semibold text-brand">
             Step {index + 1} of {steps.length}
@@ -127,7 +196,7 @@ export default function GuidedTour({
           <button
             onClick={finish}
             aria-label="Close the tour"
-            className="-mr-1 -mt-1 grid size-8 cursor-pointer place-items-center rounded-full text-mute hover:bg-surface"
+            className="-mr-2 -mt-2 grid size-11 cursor-pointer place-items-center rounded-full text-mute hover:bg-surface sm:-mr-1 sm:-mt-1 sm:size-8"
           >
             <X size={18} />
           </button>
@@ -148,13 +217,13 @@ export default function GuidedTour({
 
           <div className="flex items-center gap-2">
             {index === 0 ? (
-              <button onClick={finish} className="cursor-pointer px-2 text-sm font-semibold text-mute hover:text-ink">
+              <button onClick={finish} className="min-h-11 cursor-pointer px-2 text-sm font-semibold text-mute hover:text-ink sm:min-h-0">
                 Skip tour
               </button>
             ) : (
               <button
                 onClick={() => setIndex(index - 1)}
-                className="cursor-pointer rounded-full px-3 py-2 text-sm font-semibold text-brand-dark hover:bg-surface"
+                className="min-h-11 cursor-pointer rounded-full px-3 py-2 text-sm font-semibold text-brand-dark hover:bg-surface sm:min-h-0"
               >
                 Back
               </button>
@@ -162,7 +231,7 @@ export default function GuidedTour({
             <button
               ref={nextButtonRef}
               onClick={() => (isLast ? finish() : setIndex(index + 1))}
-              className="cursor-pointer rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
+              className="min-h-11 cursor-pointer rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white hover:bg-brand-dark sm:min-h-0 sm:px-4"
             >
               {isLast ? "Got it" : "Next"}
             </button>

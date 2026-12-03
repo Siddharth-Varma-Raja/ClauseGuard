@@ -33,7 +33,7 @@ function ProgressBar({ lease, today }: { lease: LeaseInfo; today: string }) {
   milestones.push({ label: "Lease ends", date: end, hint: "The end of your fixed term." });
 
   return (
-    <div className="relative mb-1 mt-2.5 h-1.5 min-w-0 flex-1 rounded-full bg-white sm:mb-6 sm:mt-7">
+    <div className="relative mb-1 mt-2.5 h-1.5 min-w-0 shrink-0 rounded-full bg-white sm:flex-1 sm:mb-6 sm:mt-7">
       <div className="h-1.5 rounded-full bg-brand" style={{ width: `${todayAt}%` }} />
       {milestones.map((m, i) => {
         const at = position(m.date);
@@ -77,7 +77,7 @@ function LeasePicker({ leases, value, onChange }: { leases: LeaseOption[]; value
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label="Which lease is your current tenancy"
-      className="mt-1 w-full cursor-pointer truncate rounded-md border border-brand/20 bg-white px-1.5 py-0.5 text-xs text-brand-dark"
+      className="mt-2 h-11 w-full cursor-pointer truncate rounded-xl border border-brand/20 bg-white px-3 text-sm font-medium text-brand-dark sm:mt-1 sm:h-auto sm:rounded-md sm:px-1.5 sm:py-0.5 sm:text-xs sm:font-normal"
     >
       {leases.map((l) => (
         <option key={l.id} value={l.id}>
@@ -121,7 +121,7 @@ export default function TenancyStrip({
           </p>
           <LeasePicker leases={leases} value={leaseId} onChange={onLeaseChange} />
         </div>
-        <p className="text-sm text-mute">This lease doesn&apos;t say when the tenancy starts, so we can&apos;t show its progress. Pick another lease above.</p>
+        <p className="text-sm text-mute">This lease doesn't say when the tenancy starts, so we can't show its progress. Pick another lease above.</p>
       </section>
     );
   }
@@ -152,21 +152,26 @@ export default function TenancyStrip({
           <p className="mt-0.5 hidden text-xs font-semibold text-brand sm:block">{leaseStatus(lease, today)}</p>
         </div>
         <ProgressBar lease={lease} today={today} />
+        <p className="mt-1.5 flex justify-between text-[11.5px] text-mute sm:hidden">
+          <span>Started {fmtDate(lease.start)}</span>
+          <span>Ends {fmtDate(end)}</span>
+        </p>
       </div>
 
-      <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-mute sm:hidden">
-        <span>
-          <b className={deadlines.length ? "text-warn" : "text-brand-dark"}>{deadlines.length}</b> open deadline{deadlines.length === 1 ? "" : "s"}
-        </span>
-        {lease.monthlyRent && (
-          <span>
-            <b className="text-brand-dark">{euro(lease.monthlyRent)}</b> rent
-          </span>
-        )}
-        <span>
-          <b className="text-brand-dark">{monthsLeft}</b> month{monthsLeft === 1 ? "" : "s"} left
-        </span>
-      </p>
+      <div className="grid grid-cols-3 gap-2 sm:hidden">
+        <div className="rounded-xl bg-white px-2.5 py-2 text-center">
+          <p className={cn("font-display text-lg font-semibold leading-tight", deadlines.length ? "text-warn" : "text-brand-dark")}>{deadlines.length}</p>
+          <p className="text-[11.5px] text-mute">Deadline{deadlines.length === 1 ? "" : "s"}</p>
+        </div>
+        <div className="rounded-xl bg-white px-2.5 py-2 text-center">
+          <p className="font-display text-lg font-semibold leading-tight text-brand-dark">{lease.monthlyRent ? euro(lease.monthlyRent) : "—"}</p>
+          <p className="text-[11.5px] text-mute">Rent a month</p>
+        </div>
+        <div className="rounded-xl bg-white px-2.5 py-2 text-center">
+          <p className="font-display text-lg font-semibold leading-tight text-brand-dark">{monthsLeft}</p>
+          <p className="text-[11.5px] text-mute">Month{monthsLeft === 1 ? "" : "s"} left</p>
+        </div>
+      </div>
 
       <div className="hidden shrink-0 divide-x divide-brand/15 sm:flex">
         <Stat

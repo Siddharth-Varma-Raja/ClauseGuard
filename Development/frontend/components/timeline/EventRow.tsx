@@ -65,7 +65,7 @@ export default function EventRow({
 
       <div className="flex shrink-0 items-center">
         {!past && (
-          <Tooltip text="Remind me">
+          <Tooltip text="Remind me" className="max-sm:hidden">
             <button
               type="button"
               onClick={() => actions.onExport(event)}
@@ -76,7 +76,7 @@ export default function EventRow({
             </button>
           </Tooltip>
         )}
-        <Tooltip text={event.done ? "Mark as not done" : "Mark as done"}>
+        <Tooltip text={event.done ? "Mark as not done" : "Mark as done"} className="max-sm:hidden">
           <button
             type="button"
             onClick={() => actions.onToggleDone(event)}
@@ -86,7 +86,7 @@ export default function EventRow({
             {event.done ? <Undo2 size={16} /> : <CircleCheck size={16} />}
           </button>
         </Tooltip>
-        <EventMenu event={event} actions={actions} />
+        <EventMenu event={event} actions={actions} past={past} />
       </div>
     </div>
   );

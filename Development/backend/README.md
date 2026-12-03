@@ -35,12 +35,12 @@ pip install --upgrade pip
 pip install -r requirements.txt
 
 # 4. Configure Environment (.env)
-# Ensure .env contains your database connection, Firebase, S3, and Gemini keys:
+# Ensure .env contains your database connection, Firebase and S3 settings
+# (Gemini uses Vertex AI through your gcloud login, no API key):
 DATABASE_URL="mysql+aiomysql://root:root@localhost:3306/clauseguard"
 DATABASE_URL_SYNC="mysql+pymysql://root:root@localhost:3306/clauseguard"
 ALLOWED_ORIGINS="http://localhost:3000,http://localhost:5173"
 FIREBASE_CREDENTIALS_JSON="./firebase-service-account.json"
-GEMINI_API_KEY="your-gemini-api-key"
 S3_BUCKET_NAME="your-s3-bucket"
 
 # 5. Run Database Migrations (Sync MySQL schema to latest head)

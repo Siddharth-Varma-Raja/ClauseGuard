@@ -174,7 +174,7 @@ Create `Development/backend/.env` with these variables (there is no `.env.exampl
 | `FIREBASE_CREDENTIALS_JSON` | Path to the service account file, or the JSON itself |
 | `FIREBASE_WEB_API_KEY` | Firebase web API key |
 | `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET_NAME` | S3 storage for redacted text |
-| `GEMINI_API_KEY` | Gemini API key |
+| `VERTEX_LOCATION` | Vertex AI region for Gemini (default `global`) |
 | `RATE_LIMIT_API`, `RATE_LIMIT_AUTH` | Rate limits (defaults `60/minute` and `10/minute`) |
 
 ### Front end

@@ -24,7 +24,7 @@ export default function LeasePage() {
   const [message, setMessage] = useState("");
   const [page, setPage] = useState(1);
   const [shownCount, setShownCount] = useState(PAGE_SIZE);
-  const [pageSize, setPageSize] = useState(PAGE_SIZE)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const listRef = useRef<HTMLUListElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
 
@@ -105,13 +105,13 @@ export default function LeasePage() {
 
   return (
     <main className="mx-auto max-w-6xl">
+      <PageTour tourId="leases" steps={LEASES_TOUR} />
       <div className="flex flex-wrap items-end justify-between gap-4 animate-fade-up">
         <div>
           <h1 className="font-display text-3xl font-semibold text-brand-dark">My leases</h1>
           <p className="mt-1 text-mute">Every lease you’ve checked, in one place.</p>
         </div>
         <div className="flex items-center gap-3 max-md:hidden">
-          <PageTour tourId="leases" steps={LEASES_TOUR} />
           {leases && leases.length > 0 && <UploadLeaseButton />}
         </div>
       </div>
@@ -141,9 +141,9 @@ export default function LeasePage() {
           </section>
         ) : (
           <>
-            <section className="overflow-hidden rounded-3xl border border-line bg-white shadow-soft animate-fade-up [animation-delay:100ms] md:hidden">
+            <section className="overflow-clip rounded-3xl border border-line bg-white shadow-soft animate-fade-up [animation-delay:100ms] md:hidden">
               <h2 className="sr-only">Your saved leases</h2>
-              <div className="border-b border-line bg-[#f7fbfb] px-4 py-1">
+              <div className="sticky top-16 z-30 border-b border-line bg-[#f7fbfb]/95 px-4 py-1 backdrop-blur [@media(max-height:480px)]:top-0">
                 <MobileRiskLegend />
               </div>
               <ul className="divide-y divide-line row-in">
@@ -170,11 +170,11 @@ export default function LeasePage() {
               <div className="border-b border-line px-6 py-3">
                 <RiskLegend />
               </div>
-              <div className="grid grid-cols-[minmax(0,1fr)_9rem_2.5rem] gap-x-4 border-b border-line bg-[#f7fbfb] px-6 py-3 text-xs font-semibold text-mute lg:grid-cols-[minmax(0,1fr)_17rem_9rem_2.5rem]">
+              <div className="grid grid-cols-[minmax(0,1fr)_9rem_5.5rem] gap-x-4 border-b border-line bg-[#f7fbfb] px-6 py-3 text-xs font-semibold text-mute lg:grid-cols-[minmax(0,1fr)_17rem_9rem_5.5rem]">
                 <span>Lease</span>
                 <span className="hidden lg:block">Clauses by risk</span>
                 <span>Overall risk</span>
-                <span className="sr-only">Delete</span>
+                <span className="sr-only">Actions</span>
               </div>
               <ul ref={listRef} className="divide-y divide-line row-in" key={`${currentPage}-${pageSize}`}>
                 {pageLeases.map((lease) => (

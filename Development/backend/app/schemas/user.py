@@ -7,10 +7,12 @@ from app.models.user import UserRole
 
 
 class RegisterRequest(BaseModel):
-    firebase_uid: str = Field(..., min_length=1, max_length=128)
-    email: EmailStr
+    # The account comes from the Firebase ID token, not from these fields.
+    # firebase_uid and email are only checked against the token. There is no
+    # role field: every new account is a tenant, and admins are made by hand.
+    firebase_uid: str | None = Field(None, min_length=1, max_length=128)
+    email: EmailStr | None = None
     display_name: str | None = Field(None, max_length=256)
-    role: UserRole = UserRole.TENANT
     gdpr_consent: bool = Field(..., description="User must explicitly accept GDPR terms")
 
 
