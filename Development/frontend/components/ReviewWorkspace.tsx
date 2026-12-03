@@ -301,8 +301,8 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-x-4 gap-y-2 md:flex-wrap">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <Tooltip text="Back to my leases" side="bottom" className="shrink-0">
             <Link
               href="/lease"
@@ -314,7 +314,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
           </Tooltip>
           <div className="min-w-0">
             <p className="hidden text-xs font-medium uppercase tracking-wide text-mute md:block">Lease review</p>
-            <h1 className="truncate font-display text-lg font-semibold text-brand-dark md:text-xl">{analysis.fileName}</h1>
+            <h1 title={analysis.fileName} className="truncate font-display text-lg font-semibold text-brand-dark md:text-xl">{analysis.fileName}</h1>
             {versions.length > 1 && <VersionSwitcher analysis={analysis} versions={versions} onUpload={() => setUploadOpen(true)} />}
           </div>
         </div>
@@ -382,18 +382,19 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
             </>
           )}
         </div>
-        <div className="hidden flex-wrap items-center justify-end gap-2 md:flex">
+        <div className="hidden shrink-0 items-center gap-2 md:flex">
           {isLatest && issues.length > 0 && (
             <button
               type="button"
               data-tour="email-landlord"
               onClick={() => openEmail()}
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-white px-4 text-sm font-semibold text-brand-dark shadow-soft transition-colors hover:border-brand hover:bg-brand-soft"
+              title="Email landlord"
+              className="relative inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-line bg-white px-4 text-sm font-semibold text-brand-dark shadow-soft transition-colors hover:border-brand hover:bg-brand-soft max-xl:w-9 max-xl:px-0"
             >
               <Mail size={15} aria-hidden />
-              Email landlord
+              <span className="max-xl:sr-only">Email landlord</span>
               {emailIds.length > 0 && (
-                <span className="grid min-w-5 place-items-center rounded-full bg-brand-dark px-1.5 text-xs text-white">{emailIds.length}</span>
+                <span className="grid min-w-5 place-items-center rounded-full bg-brand-dark px-1.5 text-xs text-white max-xl:absolute max-xl:-right-1.5 max-xl:-top-1.5">{emailIds.length}</span>
               )}
             </button>
           )}
@@ -402,10 +403,11 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
               type="button"
               data-tour="upload-updated"
               onClick={() => setUploadOpen(true)}
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-white px-4 text-sm font-semibold text-brand-dark shadow-soft transition-colors hover:border-brand hover:bg-brand-soft"
+              title="Upload updated lease"
+              className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-line bg-white px-4 text-sm font-semibold text-brand-dark shadow-soft transition-colors hover:border-brand hover:bg-brand-soft max-xl:w-9 max-xl:px-0"
             >
-              <Upload size={15} aria-hidden />
-              Upload updated lease
+              <Upload size={15} />
+              <span className="max-xl:sr-only">Upload updated lease</span>
             </button>
           )}
           <button
@@ -449,14 +451,14 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
         <SummaryBar
           counts={{ red: countOf("red"), amber: countOf("amber"), green: countOf("green"), grey: countOf("grey") }}
           activeStatus={selected?.status ?? null}
-          issuesReviewed={issues.filter((c) => c.reviewed).length}
-          issuesTotal={issues.length}
           showJump={view === "lease"}
-          bare={view !== "lease"}
           onJump={(status) => {
             if (view !== "lease") changeView("lease");
             jumpTo(status);
           }}
+          checked={issues.filter((c) => c.reviewed).length}
+          total={view === "lease" ? 0 : issues.length}
+          onCheckNext={() => openInLease(issues.find((c) => !c.reviewed) ?? issues[0])}
         />
       </div>
 
@@ -905,21 +907,20 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
 function SummaryBar({
   counts,
   activeStatus,
-  issuesReviewed,
-  issuesTotal,
   showJump,
-  bare,
   onJump,
+  checked,
+  total,
+  onCheckNext,
 }: {
   counts: Record<Clause["status"], number>;
   activeStatus: Clause["status"] | null;
-  issuesReviewed: number;
-  issuesTotal: number;
   showJump: boolean;
-  bare: boolean;
   onJump: (status: Clause["status"]) => void;
+  checked: number;
+  total: number;
+  onCheckNext: () => void;
 }) {
-  const pct = issuesTotal ? Math.round((issuesReviewed / issuesTotal) * 100) : 100;
 
   return (
     <section
@@ -957,24 +958,37 @@ function SummaryBar({
         </div>
       )}
 
-      <div
-        data-tour="verdict-banner"
-        className={cn(
-          "hidden shrink-0 items-center gap-4 min-[1400px]:flex",
-          !bare && "h-12 rounded-full border border-line bg-white px-5 shadow-soft",
-        )}
-      >
-        {issuesTotal > 0 && (
-          <div className="hidden items-center gap-2.5 lg:flex" title="Flagged clauses you have marked as reviewed">
-            <div className="h-1.5 w-20 overflow-hidden rounded-full bg-line">
-              <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${pct}%` }} />
-            </div>
-            <span className="whitespace-nowrap text-sm font-semibold text-mute">
-              <strong className="text-ink">{issuesReviewed}</strong>/{issuesTotal} reviewed
+      {total > 0 && (
+        <div
+          data-tour="verdict-banner"
+          title="Flagged clauses you have marked as reviewed"
+          className="ml-auto flex h-12 shrink-0 items-center gap-3 rounded-full border border-line bg-white pl-5 pr-1.5 shadow-soft"
+        >
+          <span className="text-sm text-mute max-lg:sr-only">Issues checked</span>
+          <span className="h-1.5 w-16 overflow-hidden rounded-full bg-line">
+            <span className="block h-full rounded-full bg-brand transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${(checked / total) * 100}%` }} />
+          </span>
+          <span className="whitespace-nowrap text-sm text-mute">
+            <b className="font-semibold text-ink">{checked}</b> of {total}
+          </span>
+          {checked < total ? (
+            <button
+              type="button"
+              onClick={onCheckNext}
+              title="Check next issue"
+              className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand-dark px-4 text-sm font-semibold text-white transition hover:bg-brand active:scale-95 max-lg:w-9 max-lg:px-0"
+            >
+              <span className="max-lg:sr-only">Check next</span>
+              <ArrowRight size={15} aria-hidden />
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 pr-3 text-sm font-semibold text-ok">
+              <CircleCheck size={16} aria-hidden />
+              Done
             </span>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }
@@ -999,7 +1013,7 @@ function ViewSwitch({
   const active = Math.max(0, options.findIndex((o) => o.value === view));
   return (
     <>
-      <div role="radiogroup" aria-label="How to show the lease" className="relative grid auto-cols-fr grid-flow-col rounded-2xl border border-[#cfe1e2] bg-white p-1 shadow-soft md:hidden">
+      <div role="radiogroup" aria-label="How to show the lease" data-tour="view-switch" className="relative grid auto-cols-fr grid-flow-col rounded-2xl border border-[#cfe1e2] bg-white p-1 shadow-soft md:hidden">
         <span
           aria-hidden
           className="absolute inset-y-1 left-1 rounded-xl bg-brand-dark shadow-sm transition-transform duration-300 ease-out motion-reduce:transition-none"

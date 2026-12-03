@@ -105,13 +105,13 @@ export default function LeasePage() {
 
   return (
     <main className="mx-auto max-w-6xl">
+      <PageTour tourId="leases" steps={LEASES_TOUR} />
       <div className="flex flex-wrap items-end justify-between gap-4 animate-fade-up">
         <div>
           <h1 className="font-display text-3xl font-semibold text-brand-dark">My leases</h1>
           <p className="mt-1 text-mute">Every lease you’ve checked, in one place.</p>
         </div>
         <div className="flex items-center gap-3 max-md:hidden">
-          <PageTour tourId="leases" steps={LEASES_TOUR} />
           {leases && leases.length > 0 && <UploadLeaseButton />}
         </div>
       </div>
