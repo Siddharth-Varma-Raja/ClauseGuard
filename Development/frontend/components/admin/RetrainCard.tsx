@@ -7,7 +7,7 @@ import type { RetrainRun } from "@/lib/notice-types";
 import { day, score } from "./shared";
 
 function lastRun(run: RetrainRun) {
-  let result = `kept ${run.fromVersion}, new score was not higher`;
+  let result = `${run.toVersion} is waiting for approval`;
   if (run.deployed) result = `${run.toVersion} became the current model`;
   if (run.correctionsAdded === 0) result = "nothing to retrain with";
   return `Last run: ${day(run.startedAt)} · ${run.fromVersion} → ${run.toVersion} · ${score(run.oldScore)} → ${score(run.newScore)} · ${result}`;

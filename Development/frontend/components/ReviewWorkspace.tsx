@@ -508,6 +508,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
               emailIds={isLatest ? emailIds : undefined}
               onToggleEmail={isLatest ? toggleEmail : undefined}
               actionCount={analysis.actionList ? actionCount(analysis.actionList) : null}
+              topCount={analysis.topActions?.length ?? 0}
               onShowActions={() => changeView("actions")}
             />
           </div>
@@ -516,7 +517,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
 
       {view === "actions" && analysis.actionList && (
         <div className="mt-4">
-          <LeaseActionList actionList={analysis.actionList} clauses={clauses} onView={openInLease} onCorrect={correctClause} />
+          <LeaseActionList actionList={analysis.actionList} topActions={analysis.topActions} clauses={clauses} onView={openInLease} onCorrect={correctClause} />
         </div>
       )}
 

@@ -64,6 +64,7 @@ export type Analysis = AnalysisSummary & {
   clauses: Clause[];
   versions?: AnalysisVersion[];
   actionList?: ActionList | null;
+  topActions?: TopAction[] | null;
 };
 
 export type ActionGroup =
@@ -82,6 +83,8 @@ export type ActionItem = {
 };
 
 export type ActionList = Partial<Record<ActionGroup, ActionItem[]>>;
+
+export type TopAction = ActionItem & { group: ActionGroup };
 
 export type LandlordEmailDraft = {
   subject: string;
@@ -213,5 +216,5 @@ export type ModelVersion = {
   createdAt: string;
   correctionsAdded: number;
   macroF1?: number | null;
-  result: "live" | "kept" | "replaced" | "running" | "failed";
+  result: "live" | "draft" | "kept" | "replaced" | "running" | "failed";
 };
