@@ -112,3 +112,33 @@ def test_a_failed_run_records_the_error_type_but_not_clause_text(env, monkeypatc
     retrain_job.run_next(env.engine, env.labelled, str(env.root))
     run = run_row(env, run_id)
     assert run.status == "failed" and "ValueError" in run.error and "Secret" not in run.error
+
+
+def test_with_a_gs_root_the_model_is_uploaded_with_if_generation_match_zero(env, monkeypatch):
+    uploads = {}
+    class FakeBlob:
+        def __init__(self, name): self.name = name
+        def upload_from_string(self, data, if_generation_match=None):
+            assert if_generation_match == 0
+            if self.name in uploads:
+                raise RuntimeError("PreconditionFailed")
+            uploads[self.name] = data
+    class FakeBucket:
+        def blob(self, name): return FakeBlob(name)
+    asked = []
+    monkeypatch.setattr(retrain_job.train_run, "_gcs_bucket", lambda name: asked.append(name) or FakeBucket())
+    add_correction(env, "x", "deposit")
+    run_id = queue(env)
+    retrain_job.run_next(env.engine, env.labelled, "gs://my-models/models")
+    assert asked == ["my-models"] and list(uploads) == ["models/v3/clause_classifier_v3.joblib"]
+    with Session(env.engine) as db:
+        mv = db.get(ModelVersion, "v3")
+        assert mv.path == "v3/clause_classifier_v3.joblib" and mv.sha256 == hashlib.sha256(uploads["models/v3/clause_classifier_v3.joblib"]).hexdigest()
+    assert run_row(env, run_id).status == "succeeded"
+    # The same version again is refused, never overwritten.
+    run2 = queue(env)
+    with Session(env.engine) as db:
+        db.execute(__import__("sqlalchemy").update(TrainingRun).where(TrainingRun.id == run2).values(to_version="v3"))
+        db.commit()
+    retrain_job.run_next(env.engine, env.labelled, "gs://my-models/models")
+    assert run_row(env, run2).status == "failed" and len(uploads) == 1

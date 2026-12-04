@@ -5,13 +5,13 @@ the approved tenant corrections, tests it the same way as the current model, sav
 MODEL_ROOT/<version>/ (create-only, never overwrites), and records the result. It never makes a model current:
 an admin does that from the API.
 
-Environment: DATABASE_URL_SYNC, LABELLED_CLAUSES_PATH, MODEL_ROOT. Logs counts and error types only, never clause text.
+Environment: DATABASE_URL_SYNC, LABELLED_CLAUSES_PATH, MODEL_ROOT (a folder, or gs://bucket/prefix to upload with Cloud Storage's
+if_generation_match=0 instead of writing through a mount). Logs counts and error types only, never clause text.
 """
 import logging
 import os
 import sys
 from datetime import datetime, timezone
-from pathlib import Path
 
 from sqlalchemy import create_engine, select, update
 from sqlalchemy.orm import Session
@@ -60,7 +60,7 @@ def execute(engine, run_id: str, labelled_path: str, model_root: str) -> None:
 
         _set(engine, run_id, step="training")
         file_name = f"clause_classifier_{to_version}.joblib"
-        sha = train_run.save_model(ctx, Path(model_root) / to_version, file_name)
+        sha = train_run.save_model(ctx, model_root, to_version, file_name)
 
         _set(engine, run_id, step="testing")
         new_score = train_run.score(ctx, True, lambda done, total: _set(engine, run_id, leases_tested=done))
@@ -102,7 +102,7 @@ def main() -> int:
     from app.config import settings
     labelled, root = os.getenv("LABELLED_CLAUSES_PATH", "").strip(), os.getenv("MODEL_ROOT", "").strip()
     if not labelled or not os.path.isfile(labelled) or not root:
-        log.error("LABELLED_CLAUSES_PATH (a file) and MODEL_ROOT must be set")
+        log.error("LABELLED_CLAUSES_PATH (a file) and MODEL_ROOT (a folder or gs://bucket/prefix) must be set")
         return 2
     engine = create_engine(settings.database_url_sync, pool_pre_ping=True)
     run_id = run_next(engine, labelled, root)

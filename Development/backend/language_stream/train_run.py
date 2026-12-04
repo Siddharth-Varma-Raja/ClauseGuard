@@ -28,18 +28,31 @@ def prepare(labelled_path: str, approved: list[dict]) -> dict:
             "leases": len({r["lease_id"] for r in rows})}
 
 
-def save_model(ctx: dict, folder: Path, file_name: str) -> str:
-    """Train on the original clauses plus corrections and write <folder>/<file_name>. Returns its sha256.
-    The folder must not exist yet and the file is created with 'xb', so an existing model is never overwritten."""
+def _gcs_bucket(name: str):
+    from google.cloud import storage
+    return storage.Client().bucket(name)
+
+
+def save_model(ctx: dict, root: str, version: str, file_name: str) -> str:
+    """Train on the original clauses plus corrections and save <root>/<version>/<file_name>. Returns its sha256.
+    Nothing is ever overwritten:
+      * a folder path (a mounted bucket or local disk): the folder is created new and the file opened with 'xb';
+      * gs://bucket/prefix: uploaded with if_generation_match=0, which Cloud Storage refuses if the object exists."""
     data = ctx["rows"] + ctx["extra"]
     model = make_hybrid_model()
     model.fit([r["text"] for r in data], [r["category"] for r in data])
     buf = io.BytesIO()
     joblib.dump(model, buf)
     blob = buf.getvalue()
-    folder.mkdir(parents=True, exist_ok=False)
-    with open(folder / file_name, "xb") as f:
-        f.write(blob)
+    if root.startswith("gs://"):
+        bucket_name, _, prefix = root[5:].partition("/")
+        name = "/".join(p for p in (prefix.strip("/"), version, file_name) if p)
+        _gcs_bucket(bucket_name).blob(name).upload_from_string(blob, if_generation_match=0)
+    else:
+        folder = Path(root) / version
+        folder.mkdir(parents=True, exist_ok=False)
+        with open(folder / file_name, "xb") as f:
+            f.write(blob)
     return hashlib.sha256(blob).hexdigest()
 
 

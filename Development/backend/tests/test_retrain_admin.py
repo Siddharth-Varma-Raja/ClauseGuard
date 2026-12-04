@@ -254,3 +254,33 @@ def test_deploy_needs_a_succeeded_run_with_a_model(ctx):
     rid = ctx.run(add)
     assert ctx.client.post(f"/api/admin/retrain/{rid}/deploy").status_code == 409
     assert ctx.client.post("/api/admin/retrain/nope/deploy").status_code == 404
+
+
+def _version_row(c, version, new, old, run_status="succeeded"):
+    async def go(s):
+        s.add(ModelVersion(version=version, path=f"{version}/m.joblib", sha256="ab" * 32, created_at=datetime.now(timezone.utc),
+                           metrics={"macro_f1": new, "old_macro_f1": old}, corrections_added=1))
+        r = TrainingRun(from_version="v2", to_version=version, status=run_status, corrections_added=1, old_score=old, new_score=new)
+        s.add(r)
+        await s.commit()
+        return r.id
+    return c.run(go)
+
+
+def test_a_version_clearly_worse_than_the_one_it_replaces_cannot_be_made_current(ctx):
+    rid = _version_row(ctx, "v3", new=0.60, old=0.70)                  # above the floor, but 0.10 below the current model
+    r = ctx.client.post(f"/api/admin/retrain/{rid}/deploy")
+    assert r.status_code == 409 and "below v2" in r.json()["detail"]
+    assert ctx.client.get("/api/admin/model").json()["version"] == "v2"
+
+
+def test_a_version_within_one_point_of_the_current_model_can_be_made_current(ctx):
+    rid = _version_row(ctx, "v3", new=0.695, old=0.70)
+    assert ctx.client.post(f"/api/admin/retrain/{rid}/deploy").status_code == 200
+    assert ctx.client.get("/api/admin/model").json()["version"] == "v3"
+
+
+def test_the_default_floor_is_just_under_the_current_model_score(ctx):
+    rid = _version_row(ctx, "v3", new=0.46, old=0.46)                  # not worse than its predecessor, but under the 0.47 floor
+    r = ctx.client.post(f"/api/admin/retrain/{rid}/deploy")
+    assert r.status_code == 409 and "minimum of 0.47" in r.json()["detail"]
