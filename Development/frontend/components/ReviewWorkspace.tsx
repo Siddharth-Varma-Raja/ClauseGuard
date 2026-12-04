@@ -854,7 +854,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
       {emailToast > 0 && !emailOpen && (
         <div
           role="status"
-          className="fixed inset-x-4 top-[4.75rem] z-[70] mx-auto flex max-w-md animate-pop-in items-center gap-3 rounded-2xl bg-brand-dark py-2 pl-4 pr-2 text-sm text-white shadow-xl md:bottom-6 md:top-auto"
+          className="fixed inset-x-4 top-[4.75rem] z-[70] mx-auto flex max-w-md animate-pop-in items-center gap-3 rounded-2xl bg-brand-dark py-2 pl-4 pr-2 text-sm text-white shadow-xl md:bottom-6 md:top-auto lg:hidden"
         >
           <Check size={17} className="shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
