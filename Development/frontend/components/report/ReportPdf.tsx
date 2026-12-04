@@ -51,7 +51,7 @@ export default function ReportPdf({ analysis, leaseName, end, userName, userEmai
         <Document title={`ClauseGuard report - ${leaseName}`} author="ClauseGuard">
             <CoverPage {...page} fileName={analysis.fileName} pageCount={analysis.pageCount} total={total} issues={flagged.length} details={details} contents={contents} />
             <OverviewPage {...page} total={total} counts={counts} facts={facts} />
-            {analysis.actionList && <ActionListPage {...page} actionList={analysis.actionList} />}
+            {analysis.actionList && <ActionListPage {...page} actionList={analysis.actionList} topActions={analysis.topActions} />}
             <ClausesPage {...page} clauses={clauses} />
             {flagged.length > 0 && <IssuesPage {...page} flagged={flagged} />}
             <NextStepsPage {...page} issues={flagged.length} />

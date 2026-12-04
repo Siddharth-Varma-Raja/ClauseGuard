@@ -52,6 +52,13 @@ export default function AdminModelsPage() {
     };
   }, [status]);
 
+  async function makeCurrent() {
+    if (await retrain.deploy()) {
+      const list = await getModelVersions().catch(() => null);
+      if (list) setVersions(list);
+    }
+  }
+
   if (loadError && !versions) {
     return (
       <div className="mt-6">
@@ -94,7 +101,14 @@ export default function AdminModelsPage() {
       )}
 
       {run ? (
-        <RetrainProgress run={run} retrying={retrain.starting} onRetry={() => retrain.start()} />
+        <RetrainProgress
+          run={run}
+          retrying={retrain.starting}
+          onRetry={() => retrain.start()}
+          deploying={retrain.deploying}
+          deployError={retrain.deployError}
+          onDeploy={makeCurrent}
+        />
       ) : (
         <div className="mt-6 flex flex-wrap items-center gap-3 rounded-3xl border border-dashed border-neu-line bg-surface/60 px-5 py-4 text-sm">
           <History size={20} aria-hidden className="shrink-0 text-mute" />

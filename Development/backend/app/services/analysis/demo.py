@@ -120,6 +120,7 @@ def _clause_to_dict(clause, ctx: LeaseContext) -> dict[str, Any]:
         "text": clause.text,
         "page": clause.page or 1,
         "confidence": "low",   # keyword baseline: never claim more
+        "topic": topic,        # what the classifier thought this clause is about (shown to the tenant, who can correct it)
         "reviewed": False,
     }
 

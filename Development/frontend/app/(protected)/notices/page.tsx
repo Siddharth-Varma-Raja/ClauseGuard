@@ -141,7 +141,7 @@ export default function NoticesPage() {
       if (lease) {
         try {
           localStorage.setItem(`cg_notice_lease_${result.id}`, JSON.stringify(lease));
-        } catch {}
+        } catch { }
       }
       router.push(`/notices/${result.id}`);
     } catch (err) {
@@ -159,14 +159,14 @@ export default function NoticesPage() {
   const chosenType = type ? noticeType(type) : null;
   const filled = lease
     ? [
-        type === "rent" && lease.monthlyRent ? { label: "Current rent", value: `${euro(lease.monthlyRent)} a month` } : null,
-        type === "termination" && lease.tenancyStart ? { label: "Tenancy started", value: fmtDate(lease.tenancyStart) } : null,
-      ].filter((item): item is { label: string; value: string } => item !== null)
+      type === "rent" && lease.monthlyRent ? { label: "Current rent", value: `${euro(lease.monthlyRent)} a month` } : null,
+      type === "termination" && lease.tenancyStart ? { label: "Tenancy started", value: fmtDate(lease.tenancyStart) } : null,
+    ].filter((item): item is { label: string; value: string } => item !== null)
     : [];
   const hasSide = step === 1 || type !== "other" || !!lease;
 
   return (
-    <div className="-m-6 min-h-screen bg-[#eaf1f2] p-4 sm:p-6 md:-m-8 md:p-8">
+    <div className="-m-5 min-h-screen bg-[#eaf1f2] p-4 sm:p-6 md:-m-8 md:p-8">
       <div className="mx-auto flex max-w-[1240px] flex-col lg:min-h-[calc(100dvh-4rem)]">
         <div className="flex items-start justify-between gap-4">
           <div data-tour="notice-intro">
@@ -176,7 +176,18 @@ export default function NoticesPage() {
           <PageTour key={step} tourId="notices" steps={step === 1 ? NOTICES_FORM_TOUR : NOTICE_DETAILS_TOUR} />
         </div>
 
-        <div className={`mt-5 grid flex-1 grid-cols-1 gap-5 ${hasSide ? (step === 1 ? "lg:grid-cols-[minmax(0,1fr)_360px]" : "lg:grid-cols-[minmax(0,1fr)_340px]") : ""}`}>
+        <div className="mt-4 md:hidden">
+          <div className="flex items-center justify-between text-[13px]">
+            <span>Step {step} of 2</span>
+            <span>{step === 1 ? "About the notice" : "Details from the notice"}</span>
+          </div>
+          <div className="grid mt-2 grid-cols-2 gap-1.5">
+            <span className="h-1.5 bg-brand rounded-full" />
+            <span className={`h-1.5 rounded-full transition-colors duration-500 ${step === 2 ? "bg-brand" : "bg-[#d5e3e4]"}`} />
+          </div>
+        </div>
+
+        <div className={`mt-4 grid flex-1 grid-cols-1 gap-5 md:mt-5 ${hasSide ? (step === 1 ? "lg:grid-cols-[minmax(0,1fr)_360px]" : "lg:grid-cols-[minmax(0,1fr)_340px]") : ""}`}>
           {step === 1 ? (
             <section data-tour="notice-start" className={`flex flex-col ${card}`}>
               <div className="flex flex-1 flex-col px-4 pb-5 pt-5 sm:px-6">
@@ -245,6 +256,11 @@ export default function NoticesPage() {
                   />
                 )}
               </div>
+              {type && (
+                <div data-tour="notice-numbers" className="px-4 pb-4 lg:hidden">
+                  <LivePanel type={type} values={values} />
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-4 sm:flex-nowrap sm:px-6">
                 <button
                   type="button"
@@ -269,8 +285,13 @@ export default function NoticesPage() {
             <PastChecks notices={notices} loading={loadingHistory} error={historyError} />
           ) : (
             hasSide && (
-              <div data-tour="notice-numbers" className="flex flex-col gap-4 self-start">
-                {type && <LivePanel type={type} values={values} />}
+              <div data-tour="notice-numbers" className={`flex flex-col gap-4 self-start ${lease ? "" : "max-lg:hidden"}`}>
+                {type && (
+                  <div className="max-lg:hidden">
+                    <LivePanel type={type} values={values} />
+                  </div>
+                )}
+
                 {lease && (
                   <section className={`${card} p-5`}>
                     <p className="flex items-center gap-2 text-[15px] font-semibold text-brand-dark">

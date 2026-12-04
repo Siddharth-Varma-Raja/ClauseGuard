@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ApiError, errorMessage, getLatestRetrain, startRetrain } from "@/lib/api";
+import { ApiError, errorMessage, getLatestRetrain, makeCurrentModel, startRetrain } from "@/lib/api";
 import type { RetrainRun } from "@/lib/notice-types";
 
 const POLL_MS = 5000;
@@ -12,6 +12,8 @@ export function useRetrain() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [misses, setMisses] = useState(0);
+  const [deploying, setDeploying] = useState(false);
+  const [deployError, setDeployError] = useState("");
   const running = run?.status === "running";
 
   useEffect(() => {
@@ -53,5 +55,20 @@ export function useRetrain() {
     }
   }
 
-  return { run, setRun, start, starting, error, notice };
+  async function deploy() {
+    if (!run) return false;
+    setDeploying(true);
+    setDeployError("");
+    try {
+      setRun(await makeCurrentModel(run.id));
+      return true;
+    } catch (err) {
+      setDeployError(errorMessage(err, "The model could not be made current. Try again."));
+      return false;
+    } finally {
+      setDeploying(false);
+    }
+  }
+
+  return { run, setRun, start, starting, error, notice, deploy, deploying, deployError };
 }

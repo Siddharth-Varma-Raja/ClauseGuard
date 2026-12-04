@@ -456,6 +456,16 @@ body {
   }
 }
 
+@keyframes sheetDown {
+  from {
+    transform: none;
+  }
+
+  to {
+    transform: translateY(100%);
+  }
+}
+
 .animate-sheet-up {
   animation: sheetUp 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }

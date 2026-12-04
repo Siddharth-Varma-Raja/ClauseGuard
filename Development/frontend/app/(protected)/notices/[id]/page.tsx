@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, FileQuestion } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileQuestion, CalendarDays, Signpost, ListChecks, Icon } from "lucide-react";
 import { errorMessage, getNotice } from "@/lib/api";
 import type { Notice } from "@/lib/notice-types";
 import type { NoticeLease } from "@/components/notices/LeasePicker";
@@ -65,18 +65,19 @@ export default function NoticeResultPage() {
     };
   }, [id]);
 
-  const tabs: { key: Tab; label: string }[] = notice
+  const tabs: { key: Tab; label: string; Icon: typeof ListChecks }[] = notice
     ? [
-        { key: "checks" as Tab, label: "Checks" },
-        ...(notice.keyDates.length ? [{ key: "dates" as Tab, label: "Key dates" }] : []),
-        ...(notice.nextSteps.length ? [{ key: "steps" as Tab, label: "Next steps" }] : []),
-      ]
+      { key: "checks" as Tab, label: "Checks", Icon: ListChecks },
+      ...(notice.keyDates.length ? [{ key: "dates" as Tab, label: "Key dates", Icon: CalendarDays }] : []),
+      ...(notice.nextSteps.length ? [{ key: "steps" as Tab, label: "Next steps", Icon: Signpost }] : []),
+    ]
     : [];
+  const active = Math.max(0, tabs.findIndex((item) => item.key === tab));
   const hasSide = !!notice && (notice.keyDates.length > 0 || notice.nextSteps.length > 0);
   const shownOnPhone = (key: Tab) => (tab === key ? "flex" : "hidden lg:flex");
 
   return (
-    <div className="-m-6 min-h-screen bg-[#eaf1f2] p-4 sm:p-6 md:-m-8 md:p-8">
+    <div className="-m-5 min-h-screen bg-[#eaf1f2] p-4 sm:p-6 md:-m-8 md:p-8">
       <div className="mx-auto flex max-w-[1240px] flex-col lg:min-h-[calc(100dvh-4rem)]">
         <div className="mb-3 flex items-center justify-between gap-4">
           <Link href="/notices" className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
@@ -109,19 +110,27 @@ export default function NoticeResultPage() {
             <ResultHero notice={notice} address={lease?.address} />
 
             {tabs.length > 1 && (
-              <div role="tablist" aria-label="Result sections" className="mt-3 flex rounded-xl bg-white p-1 text-[13px] font-semibold ring-1 ring-[#d5e3e4] lg:hidden">
-                {tabs.map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === item.key}
-                    onClick={() => setTab(item.key)}
-                    className={`flex-1 cursor-pointer rounded-lg py-2 ${tab === item.key ? "bg-brand-dark text-white" : "text-mute hover:text-ink"}`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+              <div className="sticky top-16 z-30 -mx-4 mt-1 bg-[#eaf1f2]/90 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
+                <div role="tablist" aria-label="Result sections" className="relative grid auto-cols-fr grid-flow-col rounded-2xl border border-[#cfe1e2] bg-white p-1 shadow-soft">
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-1 left-1 rounded-xl bg-brand-dark shadow-sm transition-transform duration-300 ease-out motion-reduce:transition-none"
+                    style={{ width: `calc((100% - 0.5rem) / ${tabs.length})`, transform: `translateX(${active * 100}%)` }}
+                  />
+                  {tabs.map(({ key, label, Icon }) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === key}
+                      onClick={() => setTab(key)}
+                      className={`relative flex min-h-[54px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition-colors duration-300 active:scale-95 ${tab === key ? "text-white" : "text-ink/70"}`}
+                    >
+                      <Icon size={19} aria-hidden />
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 

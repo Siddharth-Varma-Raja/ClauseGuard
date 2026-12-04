@@ -35,6 +35,28 @@ rules:
       verified_on: null
       verified_by: null
 
+  - id: DEP-002
+    topic: deposit
+    status: draft
+    basis: law                      # CONFIRM from the statute text before marking verified. RTB lists the only reasons a landlord may keep a deposit.
+    applies_from: null
+    applies_to: null
+    check: {type: deposit_retention}
+    explain_fail_law: "A landlord can only keep part of a deposit for unpaid rent, unpaid bills, damage beyond normal wear and tear, or not enough notice. This clause lets the landlord keep the deposit without giving any of these reasons."
+    explain_fail_guidance: "The RTB says a landlord should only keep part of a deposit for unpaid rent, unpaid bills or damage beyond normal wear and tear. This clause lets the landlord keep it without a reason."
+    explain_ok: "The clause gives a lawful reason for keeping part of the deposit."
+    explain_unsure: "{reason}"
+    next_steps:
+      - "Ask the landlord to change the clause so the deposit is returned, less only deductions for unpaid rent, unpaid bills or damage beyond normal wear and tear."
+      - "If a deposit is kept unfairly, you can bring a dispute to the RTB."
+    citation:
+      name: "RTB: Security deposits"
+      act: "Residential Tenancies Act 2004, as amended"
+      section: "TO VERIFY"
+      url: "https://rtb.ie/renting/rights-responsibilities/security-deposits/"
+      verified_on: null
+      verified_by: null
+
   - id: TERM-001
     topic: termination
     status: draft
@@ -100,3 +122,376 @@ rules:
       url: null
       verified_on: null
       verified_by: null
+
+  # ---- added in one batch: all DRAFT. Each needs a second person to check it against the law, then verified_by / verified_on.
+  # CONFIRM basis and section: notice periods and the ways a tenancy can end
+  - id: EVICT-001
+    topic: any
+    status: draft
+    basis: law
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - (vacate|leave|quit)\b.{0,40}\b(within|in)\s+(24|48|72|twenty-four|forty-eight|seventy-two)\s*hours
+      - (must|shall|will)\s+(leave|vacate)\b.{0,30}\bimmediately
+    explain_fail_law: A landlord cannot make a tenant leave at a few hours' notice. A tenancy can only end with the notice and process the law sets out. This clause demands that the tenant leave straight away.
+    explain_fail_guidance: The RTB advises that a tenant cannot be made to leave at a few hours' notice. This clause demands that the tenant leave straight away.
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Do not agree to this clause. Ask the landlord to remove it.
+    - If a landlord tries to make you leave without proper notice, contact the RTB.
+    citation:
+      name: 'RTB: Ending a tenancy'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM: 12-month limit, written notice period, rent pressure zone cap
+  - id: RENT-002
+    topic: any
+    status: draft
+    basis: law
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - increase\b.{0,40}\bevery\s+(one|two|three|four|five|six|\d+)\s+months?
+      - automatically\s+increase
+      - rent\b.{0,40}\bincrease\b.{0,40}\bwithout\s+(requiring\s+)?(further\s+)?(notice|notification)
+    explain_fail_law: Rent can only be reviewed once in any 12 months, and the landlord must give written notice first. This clause allows rent to rise more often, or automatically without notice.
+    explain_fail_guidance: The RTB advises that rent can only be reviewed once in any 12 months, with written notice. This clause allows rent to rise more often, or automatically without notice.
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Ask the landlord to change the clause so that rent is reviewed no more than once in 12 months, with written notice.
+    - Check the current rent increase rules with the RTB before you agree.
+    citation:
+      name: 'RTB: Rent reviews and increases'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM: landlord repair duties and what tenancy terms cannot override
+  - id: REPAIR-001
+    topic: any
+    status: draft
+    basis: law
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - tenant\b.{0,60}\b(pay|arrange|responsible)\b.{0,80}\b(structural|roof|foundation)
+      - tenant\b.{0,60}\b(pay|arrange)\b.{0,80}\b(repairs?)\b.{0,100}\b(regardless|irrespective)\b
+    explain_fail_law: The landlord is responsible for keeping the structure and main systems of the home in good repair. A tenant cannot be made to pay for repairs whatever the cause.
+    explain_fail_guidance: The RTB advises that the landlord is responsible for structural repairs and for supplied appliances unless the tenant caused the damage.
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Ask the landlord to limit the tenant's repair duty to damage the tenant caused.
+    - Do not agree to pay for structural repairs.
+    citation:
+      name: 'RTB: Repairs and maintenance'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM: that tenancy rights cannot be contracted out of
+  - id: RTB-001
+    topic: any
+    status: draft
+    basis: law
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - (never|not)\b.{0,30}\b(bring|make|file|raise|refer)\b.{0,40}\b(complaint|dispute|claim)\b.{0,60}\b(RTB|Residential Tenancies Board)
+      - waive[sd]?\b.{0,60}\b(right|rights)\b.{0,60}\b(RTB|dispute|complaint)
+    explain_fail_law: A tenant cannot be made to give up the right to bring a dispute to the RTB. Terms like this have no legal effect.
+    explain_fail_guidance: The RTB advises that a tenant keeps the right to bring a dispute to the RTB, whatever the lease says.
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Ask the landlord to remove this clause.
+    - You can still bring a dispute to the RTB if you need to.
+    citation:
+      name: 'RTB: Dispute resolution'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM: rule on interfering with services
+  - id: UTIL-001
+    topic: any
+    status: draft
+    basis: law
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - (disconnect|cut\s+off|switch\s+off|turn\s+off|withhold)\b.{0,40}\b(electricity|water|gas|heating|power|utilities)
+    explain_fail_law: A landlord cannot cut off electricity, water or heating to force a tenant to pay. Rent arrears must be dealt with through the proper process.
+    explain_fail_guidance: The RTB advises that a landlord should not cut off electricity, water or heating because rent is late.
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Do not agree to this clause. Ask the landlord to remove it.
+    - If services are cut off, contact the RTB.
+    citation:
+      name: 'RTB: Landlord obligations'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM: legal position on seizing tenant goods
+  - id: GOODS-001
+    topic: any
+    status: draft
+    basis: law
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - (remove|seize|take|keep)\b.{0,30}\b(and\s+sell\b)?.{0,30}\b(tenant['’]?s?\s+)?(belongings|possessions|goods|property)\b.{0,60}\b(sell|sale|recover|arrears)
+      - sell\b.{0,40}\b(belongings|possessions|goods)
+    explain_fail_law: A landlord cannot take or sell a tenant's belongings to recover rent. Unpaid rent must be dealt with through the RTB or the courts.
+    explain_fail_guidance: The RTB advises that a landlord should not take or sell a tenant's belongings because of unpaid rent.
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Ask the landlord to remove this clause.
+    - If your belongings are taken, contact the RTB or the Gardaí.
+    citation:
+      name: 'RTB: Rent arrears'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM: regulations and that landlord duty cannot be waived
+  - id: STD-001
+    topic: any
+    status: draft
+    basis: law
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - (live|reside|remain)\b.{0,50}\beven\s+if\b.{0,50}\b(fails?|below|does\s+not\s+meet)\b.{0,40}\b(minimum|standards?)
+      - waive\w*\b.{0,60}\b(minimum|housing)\b.{0,30}\bstandards?
+    explain_fail_law: Every rented home must meet minimum housing standards. A tenant cannot agree to live in a home that does not.
+    explain_fail_guidance: The RTB advises that rented homes must meet minimum standards, whatever the lease says.
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Ask the landlord to remove this clause.
+    - If the home does not meet minimum standards, tell your local authority.
+    citation:
+      name: Housing (Standards for Rented Houses) Regulations
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM
+  - id: DEP-003
+    topic: any
+    status: draft
+    basis: guidance
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - (assessment|decision|determination|deductions?)\b.{0,100}\bfinal\s+and\s+binding
+    explain_fail_law: A landlord cannot decide deposit deductions alone with no right of challenge.
+    explain_fail_guidance: The RTB advises that a tenant can dispute deposit deductions. This clause says the landlord's decision is final.
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Ask the landlord to remove the words 'final and binding'.
+    - If a deposit is kept unfairly, bring a dispute to the RTB.
+    citation:
+      name: 'RTB: Security deposits'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM
+  - id: FEE-001
+    topic: any
+    status: draft
+    basis: guidance
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - cleaning\s+fee\b.{0,60}\b(regardless|irrespective)
+      - (non-refundable|compulsory|mandatory)\s+(cleaning|admin\w*|exit)\s+fee
+    explain_fail_law: A fixed fee that is charged whatever the condition of the property may not be lawful.
+    explain_fail_guidance: The RTB advises that a landlord can only claim for damage beyond normal wear and tear, not for a fixed fee whatever the condition.
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Ask the landlord to remove the fixed fee, or to limit cleaning costs to what is actually needed.
+    citation:
+      name: 'RTB: Security deposits'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM: whether advance rent is limited in law or only by RTB advice
+  - id: ADV-001
+    topic: any
+    status: draft
+    basis: guidance
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - (first|initial)\s+(two|three|four|five|six|2|3|4|5|6)\s+months['’]?\s+rent\b.{0,40}\b(advance|before)
+      - (two|three|four|five|six|2|3|4|5|6)\s+months['’]?\s+rent\s+in\s+advance
+    explain_fail_law: A landlord cannot ask for large amounts of rent in advance.
+    explain_fail_guidance: The RTB advises that a landlord should not ask for more than one month's rent in advance.
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Ask the landlord to reduce the advance payment to one month's rent.
+    - Ask for a signed and dated receipt for any payment.
+    citation:
+      name: 'RTB: Rent and deposits'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM
+  - id: INSP-001
+    topic: any
+    status: draft
+    basis: guidance
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - inspection\b.{0,100}\b(whether|regardless)\b.{0,30}\b(or\s+not\s+)?(the\s+)?tenant\b.{0,30}\b(present|home|consent)
+    explain_fail_law: A landlord cannot enter the home on a fixed schedule without the tenant being told or agreeing.
+    explain_fail_guidance: The RTB advises that a landlord should give notice and arrange a time that suits the tenant before inspecting.
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Ask the landlord to change the clause so inspections need written notice and agreement on the time.
+    citation:
+      name: 'RTB: Landlord access'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM: rules differ for tenancies from 1 March 2026
+  - id: TERM-002
+    topic: any
+    status: draft
+    basis: law
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - (either\s+party|landlord)\b.{0,60}\bterminate\b.{0,80}\b(without\s+(having\s+to\s+)?(specify|giv|stat)\w*\s+(a\s+|any\s+)?reason)
+    explain_fail_law: A landlord can only end a tenancy for the reasons the law allows and with the notice the law requires. A no-reason 30-day notice is not enough.
+    explain_fail_guidance: The RTB advises that a landlord can only end a tenancy for set reasons and with the right notice.
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Ask the landlord to remove this clause.
+    - Check notice rules for your tenancy start date with the RTB.
+    citation:
+      name: 'RTB: Ending a tenancy'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM: protection against penalisation
+  - id: RETAL-001
+    topic: any
+    status: draft
+    basis: law
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - (complain\w*|report\w*)\b.{0,80}\b(terminat\w*|end\w*|evict\w*)\b.{0,40}\b(tenancy|notice)
+      - (terminat\w*|end\w*)\b.{0,40}\btenancy\b.{0,80}\b(complain\w*)
+    explain_fail_law: A landlord cannot end a tenancy as a punishment for the tenant complaining about maintenance or housing standards.
+    explain_fail_guidance: The RTB advises that a tenant should not be penalised for making a complaint.
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Ask the landlord to remove this clause.
+    - If you are given notice after a complaint, contact the RTB.
+    citation:
+      name: 'RTB: Ending a tenancy'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM
+  - id: ALT-001
+    topic: any
+    status: draft
+    basis: guidance
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - absolute\s+discretion
+    explain_fail_law: A landlord cannot refuse reasonable requests at absolute discretion.
+    explain_fail_guidance: The RTB advises that a landlord should not unreasonably refuse reasonable requests.
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Ask the landlord to change 'absolute discretion' to 'reasonable consent'.
+    citation:
+      name: 'RTB: Tenant rights'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
