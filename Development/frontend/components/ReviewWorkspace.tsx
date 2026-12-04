@@ -698,7 +698,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
                       <p className="italic text-mute">No clauses were found in this document.</p>
                     )}
                     {clauses.length > 0 && clausesOnPage.length === 0 && (
-                      <p className="italic text-mute">This page continues the clause from the previous page.</p>
+                      <p className="italic text-mute">No clauses start on this page.</p>
                     )}
 
                     {clausesOnPage.map((clause, index) => (
