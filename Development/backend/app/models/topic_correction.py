@@ -39,6 +39,8 @@ class TopicCorrection(Base):
     user_topic: Mapped[str] = mapped_column(String(32), nullable=False)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default=CorrectionStatus.PENDING.value)
+    # The first retrained version that included this correction (None until a retrain has used it).
+    used_in_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc),
     )
