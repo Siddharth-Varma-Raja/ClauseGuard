@@ -95,8 +95,12 @@ def test_a_new_pointer_is_picked_up_and_removing_it_returns_to_the_fallback(tmp_
     classifier.set_pointer_source(lambda: current["p"])
     assert classifier.classify(DEPOSIT)[1] == "hybrid-clause_classifier_v3"
     current["p"] = _pointer(v4, "v4")
+    assert classifier.classify(DEPOSIT)[1] == "hybrid-clause_classifier_v3"                    # the check runs in the background
+    classifier.wait_for_check()
     assert classifier.classify(DEPOSIT)[1] == "hybrid-clause_classifier_v4"
     current["p"] = None                                                                        # rollback to nothing
+    classifier.classify(DEPOSIT)
+    classifier.wait_for_check()
     assert classifier.classify(DEPOSIT)[1] == "hybrid-clause_classifier_v2"
 
 
@@ -112,4 +116,28 @@ def test_if_the_pointer_cannot_be_read_the_loaded_model_stays(tmp_path, monkeypa
     classifier.set_pointer_source(source)
     assert classifier.classify(DEPOSIT)[1] == "hybrid-clause_classifier_v3"
     state["down"] = True
+    classifier.classify(DEPOSIT)
+    classifier.wait_for_check()
     assert classifier.classify(DEPOSIT) == ("repairs", "hybrid-clause_classifier_v3")
+
+
+def test_a_slow_pointer_check_never_holds_up_a_request(tmp_path, monkeypatch):
+    import threading
+    path = tmp_path / "clause_classifier_v3.joblib"
+    _tiny_model(path, "repairs")
+    monkeypatch.setattr(classifier, "CHECK_EVERY", 0)
+    gate = threading.Event()
+    calls = {"n": 0}
+    def source():
+        calls["n"] += 1
+        if calls["n"] > 1:
+            gate.wait(5)                              # the later checks are slow
+        return _pointer(path)
+    classifier.set_pointer_source(source)
+    assert classifier.classify(DEPOSIT)[1] == "hybrid-clause_classifier_v3"                    # first load
+    started = __import__("time").monotonic()
+    assert classifier.classify(DEPOSIT)[1] == "hybrid-clause_classifier_v3"                    # starts a slow check
+    assert classifier.classify(DEPOSIT)[1] == "hybrid-clause_classifier_v3"
+    assert __import__("time").monotonic() - started < 1                                        # requests did not wait for it
+    gate.set()
+    classifier.wait_for_check()

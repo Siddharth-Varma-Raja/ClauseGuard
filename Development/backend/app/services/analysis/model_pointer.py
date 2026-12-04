@@ -1,6 +1,6 @@
 """Where the app reads "which model is current" from: the current_model table (read-only, plain SQL).
 
-The loader in language_stream.classifier calls read_current() every few minutes. It needs a normal
+The loader in language_stream.classifier calls read_current() every few minutes, in a background thread. It needs a normal
 (synchronous) database connection, which it makes once from DATABASE_URL_SYNC. Model files are looked
 up under MODEL_ROOT (a read-only mount of the models bucket); a path that leaves that folder is refused.
 """
@@ -16,7 +16,10 @@ def _default_engine():
     global _engine
     if _engine is None:
         from app.config import settings
-        _engine = create_engine(settings.database_url_sync, pool_pre_ping=True, pool_recycle=1800)
+        url = settings.database_url_sync
+        # A slow database must not hold anything up: 3 seconds to connect and to answer (MySQL drivers).
+        args = {"connect_timeout": 3, "read_timeout": 3} if url.startswith("mysql") else {}
+        _engine = create_engine(url, pool_pre_ping=True, pool_recycle=1800, connect_args=args)
     return _engine
 
 

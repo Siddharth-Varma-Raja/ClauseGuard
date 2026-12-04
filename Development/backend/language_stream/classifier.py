@@ -7,12 +7,15 @@ Order of preference:
 3. The keyword baseline, so the site keeps working whatever happens.
 
 The pointer is looked at every few minutes (MODEL_CHECK_SECONDS, default 300), so a newly made-current model
-goes live without a redeploy. If the pointer cannot be read (database down), the model already loaded stays.
+goes live without a redeploy. After the first load the look happens in a background thread, never inside a
+request: requests keep using the loaded model until the new one is ready, then switch in one step. If the
+pointer cannot be read (database down), the model already loaded stays.
 Only load files we made ourselves: joblib files are Python pickles. Log messages never include clause text.
 """
 import hashlib
 import logging
 import os
+import threading
 import time
 
 from language_stream.baseline import predict as keyword_predict
@@ -23,8 +26,11 @@ KEYWORD_NAME = "keyword-baseline-v0"
 TOPICS = {"deposit", "notice_period", "rent_review", "termination", "repairs", "access", "fees", "waiver", "other"}
 CHECK_EVERY = int(os.getenv("MODEL_CHECK_SECONDS", "300"))
 
-_state = {"loaded": False, "model": None, "name": KEYWORD_NAME, "key": None, "checked": 0.0}
+# "active" is (model, name, key). It is replaced as one value, so a request never sees a model with another model's name.
+_state = {"loaded": False, "checked": 0.0, "active": (None, KEYWORD_NAME, None)}
 _source = None          # function returning the current-model pointer, set by the app
+_lock = threading.Lock()
+_thread = None
 
 
 def set_pointer_source(fn) -> None:
@@ -34,13 +40,21 @@ def set_pointer_source(fn) -> None:
 
 
 def reset() -> None:
-    """Forget the loaded model so the next call loads again (used by tests and after a pointer change)."""
-    _state.update(loaded=False, model=None, name=KEYWORD_NAME, key=None, checked=0.0)
+    """Forget the loaded model so the next call loads again (used by tests)."""
+    wait_for_check()
+    _state.update(loaded=False, checked=0.0, active=(None, KEYWORD_NAME, None))
 
 
 def check_now() -> None:
     """Look at the pointer on the next call, without waiting for the interval."""
     _state["checked"] = 0.0
+
+
+def wait_for_check() -> None:
+    """Wait for a background look to finish (used by tests)."""
+    t = _thread
+    if t is not None and t.is_alive():
+        t.join(10)
 
 
 def _read_pointer():
@@ -69,9 +83,8 @@ def _load_file(path: str, sha256: str | None = None):
     return model
 
 
-def _load() -> None:
-    pointer, _ = _read_pointer()
-    _state.update(loaded=True, model=None, name=KEYWORD_NAME, key=None, checked=time.monotonic())
+def _build(pointer) -> tuple:
+    """Load the best available model for this pointer. Returns (model, name, key) without touching the state."""
     candidates = []
     if pointer:
         candidates.append((pointer["path"], pointer.get("sha256"), (pointer["version"], pointer.get("sha256"))))
@@ -84,45 +97,68 @@ def _load() -> None:
         except Exception as exc:
             log.warning("Trained classifier not loaded (%s); trying the next option", type(exc).__name__)
             continue
-        stem = os.path.splitext(os.path.basename(path))[0]
-        _state.update(model=model, name=f"hybrid-{stem}", key=key)
-        log.info("Trained classifier loaded: %s", _state["name"])
-        return
-    if pointer is None and not fallback:
-        return
-    log.warning("Trained classifier not loaded; using keyword baseline")
+        name = f"hybrid-{os.path.splitext(os.path.basename(path))[0]}"
+        log.info("Trained classifier loaded: %s", name)
+        return model, name, key
+    if candidates:
+        log.warning("Trained classifier not loaded; using keyword baseline")
+    return None, KEYWORD_NAME, None
 
 
-def _refresh() -> None:
-    """Load on first use; after that look at the pointer now and then and switch if it changed."""
-    if not _state["loaded"]:
-        _load()
-    elif time.monotonic() - _state["checked"] >= CHECK_EVERY:
-        _state["checked"] = time.monotonic()
+def _wanted_key(pointer):
+    """The key the loaded model should have for this pointer."""
+    if pointer:
+        return (pointer["version"], pointer.get("sha256"))
+    fallback = os.getenv("CLAUSE_MODEL_PATH", "").strip()
+    return ("fallback", fallback) if fallback and os.path.isfile(fallback) else None
+
+
+def _load() -> None:
+    """First use: read the pointer and load (the database read has a short timeout; the fallback model covers a failure)."""
+    pointer, _ = _read_pointer()
+    _state.update(loaded=True, checked=time.monotonic(), active=_build(pointer))
+
+
+def _check_pointer() -> None:
+    """Background look: if the pointer changed, load the new model completely, then switch to it."""
+    try:
         pointer, ok = _read_pointer()
         if not ok:
             return                                   # keep what is loaded
-        new_key = (pointer["version"], pointer.get("sha256")) if pointer else None
-        if new_key is None:
-            new_key = _state["key"] if _state["key"] and _state["key"][0] == "fallback" else new_key
-        if new_key != _state["key"]:
-            _load()
+        if _wanted_key(pointer) != _state["active"][2]:
+            _state["active"] = _build(pointer)
+    except Exception as exc:
+        log.warning("Model check failed (%s)", type(exc).__name__)
+
+
+def _refresh() -> None:
+    global _thread
+    if not _state["loaded"]:
+        with _lock:
+            if not _state["loaded"]:
+                _load()
+    elif time.monotonic() - _state["checked"] >= CHECK_EVERY:
+        with _lock:
+            if _thread is None or not _thread.is_alive():
+                _state["checked"] = time.monotonic()
+                _thread = threading.Thread(target=_check_pointer, name="model-pointer-check", daemon=True)
+                _thread.start()
 
 
 def classifier_name() -> str:
     _refresh()
-    return _state["name"]
+    return _state["active"][1]
 
 
 def classify(text: str) -> tuple[str, str]:
     """Return (topic, classifier name)."""
     _refresh()
-    model = _state["model"]
+    model, name, _ = _state["active"]
     if model is not None:
         try:
             topic = str(model.predict([text])[0])
             if topic in TOPICS:
-                return topic, _state["name"]
+                return topic, name
         except Exception as exc:
             log.warning("Trained classifier failed on a clause (%s); using keyword baseline", type(exc).__name__)
     return keyword_predict(text), KEYWORD_NAME

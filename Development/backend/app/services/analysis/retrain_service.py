@@ -25,8 +25,9 @@ from app.models.topic_correction import CorrectionStatus, TopicCorrection
 log = logging.getLogger(__name__)
 
 STALE_QUEUED = timedelta(minutes=30)       # the job never picked it up
-STALE_RUNNING = timedelta(minutes=120)     # the job started but never finished
-DEFAULT_MIN_SCORE = 0.40                   # a version scoring below this cannot be made current
+STALE_RUNNING = timedelta(minutes=100)     # the job started but never finished (the job task times out at 90 minutes)
+DEFAULT_MIN_SCORE = 0.47                   # a version scoring below this cannot be made current (the keyword baseline scores 0.471)
+TOLERANCE = 0.01                           # ...and it may not score more than this below the model it replaces
 
 
 class SetupError(Exception):
@@ -223,8 +224,12 @@ async def deploy_run(db: AsyncSession, run: TrainingRun, admin_id: str | None = 
     if await is_deployed(db, run):
         return run
     score = (mv.metrics or {}).get("macro_f1")
+    old = (mv.metrics or {}).get("old_macro_f1")
     if score is None or score < min_score():
         raise ValueError(f"{run.to_version} scored below the minimum of {min_score():.2f}, so it cannot be made current.")
+    if old is not None and score < old - TOLERANCE:
+        raise ValueError(f"{run.to_version} scored {score:.2f}, more than {TOLERANCE:.2f} below {run.from_version} ({old:.2f}), "
+                         "so it cannot be made current.")
     cm = await db.get(CurrentModel, 1)
     if cm is None:
         db.add(CurrentModel(id=1, version=mv.version, set_at=_now(), set_by=admin_id))
