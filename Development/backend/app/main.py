@@ -12,6 +12,8 @@ from app.api.translation_router import router as translation_router
 from app.api.lease_chat_router import router as lease_chat_router
 from app.api.feedback_router import router as feedback_router
 from app.api.admin_router import router as admin_router
+from app.services.analysis.model_pointer import read_current as read_current_model
+from language_stream import classifier as clause_classifier
 from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.dev_token import router as dev_router
 
@@ -66,6 +68,9 @@ app.include_router(admin_router, prefix="/api")
 # ENABLE_DEV_TOKEN=true (local development only).
 if settings.enable_dev_token:
     app.include_router(dev_router, prefix="/api")
+
+clause_classifier.set_pointer_source(read_current_model)   # the loader asks the database which model is current
+
 
 @app.on_event("startup")
 async def startup() -> None:
