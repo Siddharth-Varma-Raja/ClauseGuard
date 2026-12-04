@@ -5,11 +5,12 @@ GET   /api/admin/corrections?status=pending      corrections waiting for a decis
 PATCH /api/admin/corrections/{id}                approve, reject, or undo (status "pending")
 GET   /api/admin/model                           the current model
 GET   /api/admin/model/versions                  every saved version
-POST  /api/admin/retrain                         train a new version from approved corrections (a draft)
+POST  /api/admin/retrain                         queue a retrain; the retraining job trains a new version (a draft)
 GET   /api/admin/retrain/latest                  the most recent run, for the progress page
 POST  /api/admin/retrain/{id}/deploy             make a finished run's model the current one
 
-Admins only (role "admin"). Nothing here changes what tenants see until deploy.
+Admins only (role "admin"). Nothing here trains a model or writes a model file: the retraining job does that.
+Nothing here changes what tenants see until deploy, which only updates the current_model row.
 """
 from typing import Literal
 
@@ -19,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_admin
 from app.database import get_db
-from app.models.retrain import ModelVersion, RetrainRun
+from app.models.retrain import TrainingRun
 from app.models.topic_correction import TopicCorrection
 from app.models.user import User
 from app.schemas.translation import CamelBaseModel
@@ -81,12 +82,13 @@ def _correction(c: TopicCorrection) -> ReviewCorrectionOut:
     )
 
 
-def _run(r: RetrainRun) -> RetrainRunOut:
-    r = rs.run_with_progress(r)
+async def _run(db: AsyncSession, r: TrainingRun) -> RetrainRunOut:
+    """The job's statuses (queued, running, succeeded, failed) become the ones the admin pages know."""
+    status_out = {"queued": "running", "running": "running", "succeeded": "finished", "failed": "failed"}[r.status]
     return RetrainRunOut(
-        id=r.id, status=r.status, step=r.step, started_at=r.started_at.isoformat(),
+        id=r.id, status=status_out, step=r.step, started_at=(r.started_at or r.created_at).isoformat(),
         from_version=r.from_version, to_version=r.to_version, corrections_added=r.corrections_added,
-        old_score=r.old_score, new_score=r.new_score, deployed=bool(r.deployed),
+        old_score=r.old_score, new_score=r.new_score, deployed=await rs.is_deployed(db, r),
         leases_tested=r.leases_tested, leases_total=r.leases_total, error=r.error,
     )
 
@@ -126,26 +128,25 @@ async def decide_correction(
 
 @router.get("/model", response_model=ModelSummaryOut)
 async def get_model(admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)) -> ModelSummaryOut:
-    live = await rs.live_version(db)
-    if live is None:
+    info = await rs.current_info(db)
+    if info is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No trained model is live yet.")
     waiting = (await db.execute(
         select(func.count()).select_from(TopicCorrection).where(TopicCorrection.status == "pending")
     )).scalar_one()
     return ModelSummaryOut(
-        version=live.version, macro_f1=live.macro_f1,
-        live_since=live.live_since.isoformat() if live.live_since else None,
+        version=info["version"], macro_f1=info["score"],
+        live_since=info["since"].isoformat() if info["since"] else None,
         approved_since_retrain=await rs.count_approved_unused(db), waiting=waiting,
     )
 
 
 @router.get("/model/versions", response_model=list[ModelVersionOut])
 async def list_versions(admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)) -> list[ModelVersionOut]:
-    await rs.ensure_versions(db)
-    rows = (await db.execute(select(ModelVersion).order_by(ModelVersion.created_at))).scalars()
-    return [ModelVersionOut(version=v.version, created_at=v.created_at.isoformat(),
-                            corrections_added=v.corrections_added, macro_f1=v.macro_f1, result=v.result)
-            for v in rows]
+    versions = sorted(await rs.list_versions(db), key=lambda v: (v["created_at"] is not None, v["created_at"] or 0))
+    return [ModelVersionOut(version=v["version"], created_at=(v["created_at"].isoformat() if v["created_at"] else ""),
+                            corrections_added=v["corrections_added"], macro_f1=v["macro_f1"], result=v["result"])
+            for v in versions]
 
 
 # ── retrain ─────────────────────────────────────────────────────────────────
@@ -153,28 +154,28 @@ async def list_versions(admin: User = Depends(require_admin), db: AsyncSession =
 @router.post("/retrain", response_model=RetrainRunOut, status_code=status.HTTP_202_ACCEPTED)
 async def start_retrain(admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)) -> RetrainRunOut:
     try:
-        return _run(await rs.start_run(db))
+        return await _run(db, await rs.start_run(db, admin.id))
     except rs.SetupError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+    except rs.JobStartError as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=str(exc))
     except RuntimeError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=str(exc))
 
 
 @router.get("/retrain/latest", response_model=RetrainRunOut | None)
 async def latest_retrain(admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)) -> RetrainRunOut | None:
-    await rs.running_run(db)           # closes a run that died, so the page does not wait for it forever
+    await rs.active_run(db)            # closes a run that got stuck, so the page does not wait for it forever
     run = await rs.latest_run(db)
-    return _run(run) if run else None
+    return await _run(db, run) if run else None
 
 
 @router.post("/retrain/{run_id}/deploy", response_model=RetrainRunOut)
 async def deploy_retrain(run_id: str, admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)) -> RetrainRunOut:
-    run = await db.get(RetrainRun, run_id)
+    run = await db.get(TrainingRun, run_id)
     if run is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Retrain not found.")
     try:
-        return _run(await rs.deploy_run(db, run))
-    except rs.SetupError as exc:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+        return await _run(db, await rs.deploy_run(db, run, admin.id))
     except ValueError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=str(exc))

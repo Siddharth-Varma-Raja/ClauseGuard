@@ -1,14 +1,16 @@
-"""Pick the clause classifier: the trained model if one is configured, otherwise the keyword baseline.
+"""Pick the clause classifier: the current trained model, else the fallback model, else the keyword baseline.
 
-Set CLAUSE_MODEL_PATH to a .joblib file saved by language_stream.retrain, or to a folder of model files
-that contains current.json ({"file": "clause_classifier_v3.joblib", "version": "v3", "since": "..."}).
-With a folder, an admin can make a new version current without a redeploy: the pointer is checked every
-30 seconds and the new model is loaded when it changes. If the variable is not set, or the file is
-missing or cannot be loaded, the keyword baseline is used so the site keeps working.
-Only point it at a file we made ourselves: joblib files are Python pickles and must be trusted.
-Log messages never include clause text.
+Order of preference:
+1. The model named by the "current model" pointer. The app gives this module a function (set_pointer_source)
+   that returns {"version", "path", "sha256"} or None. The file's sha256 is checked before it is loaded.
+2. The fallback file in CLAUSE_MODEL_PATH (the model shipped with the deployment).
+3. The keyword baseline, so the site keeps working whatever happens.
+
+The pointer is looked at every few minutes (MODEL_CHECK_SECONDS, default 300), so a newly made-current model
+goes live without a redeploy. If the pointer cannot be read (database down), the model already loaded stays.
+Only load files we made ourselves: joblib files are Python pickles. Log messages never include clause text.
 """
-import json
+import hashlib
 import logging
 import os
 import time
@@ -19,59 +21,91 @@ log = logging.getLogger(__name__)
 
 KEYWORD_NAME = "keyword-baseline-v0"
 TOPICS = {"deposit", "notice_period", "rent_review", "termination", "repairs", "access", "fees", "waiver", "other"}
+CHECK_EVERY = int(os.getenv("MODEL_CHECK_SECONDS", "300"))
 
-POINTER = "current.json"
-CHECK_EVERY = 30  # seconds between looks at the pointer file
-
-_state = {"loaded": False, "model": None, "name": KEYWORD_NAME, "source": None, "checked": 0.0}
-
-
-def reset():
-    """Forget the loaded model so the next call reads CLAUSE_MODEL_PATH again (used by tests)."""
-    _state.update(loaded=False, model=None, name=KEYWORD_NAME, source=None, checked=0.0)
+_state = {"loaded": False, "model": None, "name": KEYWORD_NAME, "key": None, "checked": 0.0}
+_source = None          # function returning the current-model pointer, set by the app
 
 
-def _resolve() -> str:
-    """The model file to use now: CLAUSE_MODEL_PATH itself, or the file current.json names inside that folder."""
-    path = os.getenv("CLAUSE_MODEL_PATH", "").strip()
-    if path and os.path.isdir(path):
-        try:
-            with open(os.path.join(path, POINTER), encoding="utf-8") as f:
-                name = json.load(f)["file"]
-            if os.path.basename(name) != name:
-                return ""          # the pointer may only name a file inside the folder
-            return os.path.join(path, name)
-        except Exception as exc:
-            log.warning("Model pointer not read (%s); using keyword baseline", type(exc).__name__)
-            return ""
-    return path
+def set_pointer_source(fn) -> None:
+    global _source
+    _source = fn
+    reset()
 
 
-def _load():
-    path = _resolve()
-    _state.update(loaded=True, model=None, name=KEYWORD_NAME, source=path, checked=time.monotonic())
-    if not path:
-        return
+def reset() -> None:
+    """Forget the loaded model so the next call loads again (used by tests and after a pointer change)."""
+    _state.update(loaded=False, model=None, name=KEYWORD_NAME, key=None, checked=0.0)
+
+
+def check_now() -> None:
+    """Look at the pointer on the next call, without waiting for the interval."""
+    _state["checked"] = 0.0
+
+
+def _read_pointer():
+    """(pointer or None, ok). ok is False when the pointer could not be read at all."""
+    if _source is None:
+        return None, True
     try:
-        import joblib
-        model = joblib.load(path)
-        if model.predict(["test clause"])[0] not in TOPICS:
-            raise ValueError("model gives unknown topics")
+        return _source(), True
     except Exception as exc:
-        log.warning("Trained classifier not loaded (%s); using keyword baseline", type(exc).__name__)
+        log.warning("Model pointer not read (%s)", type(exc).__name__)
+        return None, False
+
+
+def _load_file(path: str, sha256: str | None = None):
+    import joblib
+    if sha256:
+        h = hashlib.sha256()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+        if h.hexdigest() != sha256:
+            raise ValueError("model file does not match its checksum")
+    model = joblib.load(path)
+    if model.predict(["test clause"])[0] not in TOPICS:
+        raise ValueError("model gives unknown topics")
+    return model
+
+
+def _load() -> None:
+    pointer, _ = _read_pointer()
+    _state.update(loaded=True, model=None, name=KEYWORD_NAME, key=None, checked=time.monotonic())
+    candidates = []
+    if pointer:
+        candidates.append((pointer["path"], pointer.get("sha256"), (pointer["version"], pointer.get("sha256"))))
+    fallback = os.getenv("CLAUSE_MODEL_PATH", "").strip()
+    if fallback and os.path.isfile(fallback):
+        candidates.append((fallback, None, ("fallback", fallback)))
+    for path, sha, key in candidates:
+        try:
+            model = _load_file(path, sha)
+        except Exception as exc:
+            log.warning("Trained classifier not loaded (%s); trying the next option", type(exc).__name__)
+            continue
+        stem = os.path.splitext(os.path.basename(path))[0]
+        _state.update(model=model, name=f"hybrid-{stem}", key=key)
+        log.info("Trained classifier loaded: %s", _state["name"])
         return
-    stem = os.path.splitext(os.path.basename(path))[0]
-    _state.update(model=model, name=f"hybrid-{stem}")
-    log.info("Trained classifier loaded: %s", _state["name"])
+    if pointer is None and not fallback:
+        return
+    log.warning("Trained classifier not loaded; using keyword baseline")
 
 
-def _refresh():
-    """Load on first use. With a folder, look at the pointer now and then and switch if it changed."""
+def _refresh() -> None:
+    """Load on first use; after that look at the pointer now and then and switch if it changed."""
     if not _state["loaded"]:
         _load()
     elif time.monotonic() - _state["checked"] >= CHECK_EVERY:
         _state["checked"] = time.monotonic()
-        if _resolve() != _state["source"]:
+        pointer, ok = _read_pointer()
+        if not ok:
+            return                                   # keep what is loaded
+        new_key = (pointer["version"], pointer.get("sha256")) if pointer else None
+        if new_key is None:
+            new_key = _state["key"] if _state["key"] and _state["key"][0] == "fallback" else new_key
+        if new_key != _state["key"]:
             _load()
 
 
