@@ -40,6 +40,24 @@ class SourceItem(CamelBaseModel):
     note: str | None = None
 
 
+class CorrectionOut(CamelBaseModel):
+    id: str
+    topic: str
+    note: str | None = None
+    status: Literal["pending", "approved", "rejected"]
+    created_at: str
+
+
+class TopicCorrectionRequest(CamelBaseModel):
+    topic: str
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class TopicItem(CamelBaseModel):
+    key: str
+    title: str
+
+
 class ClauseItem(CamelBaseModel):
     id: str
     number: str
@@ -53,6 +71,10 @@ class ClauseItem(CamelBaseModel):
     next_steps: list[str] = Field(default_factory=list)
     sources: list[SourceItem] = Field(default_factory=list)
     reviewed: bool = False
+    # What the classifier thought this clause is about. None for leases analysed before topics were saved.
+    topic: str | None = None
+    # This tenant's correction of the topic, if they sent one.
+    correction: CorrectionOut | None = None
 
 
 class AnalysisSummary(CamelBaseModel):

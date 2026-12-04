@@ -124,7 +124,6 @@ cp deploy.env.example deploy.env      # git-ignored; the script loads it automat
 | :--- | :--- | :--- |
 | `cg-database-url` | `DATABASE_URL` | `mysql+aiomysql://clauseguard_user:<PW>@/clauseguard?unix_socket=/cloudsql/<PROJECT_ID>:europe-west1:clauseguard-db` |
 | `cg-database-url-sync` | `DATABASE_URL_SYNC` | `mysql+pymysql://clauseguard_user:<PW>@/clauseguard?unix_socket=/cloudsql/<PROJECT_ID>:europe-west1:clauseguard-db` |
-| `cg-gemini-api-key` | `GEMINI_API_KEY` | Your Gemini API key from Google AI Studio |
 
 ### Why
 - **No secrets in code, images or env files.** On Render, the DB password and API keys sat in the dashboard and in `.env`. Secret Manager stores them encrypted, versioned and audited. Only the `clauseguard-api` service account can read them.
@@ -162,15 +161,12 @@ printf '%s' "mysql+pymysql://clauseguard_user:${DB_PW_ENC}@/clauseguard?unix_soc
   | gcloud secrets create cg-database-url-sync --data-file=- \
       --replication-policy=user-managed --locations=europe-west1
 
-read -s GEMINI_KEY                              # paste the Gemini key, press Enter
-printf '%s' "$GEMINI_KEY" \
-  | gcloud secrets create cg-gemini-api-key --data-file=- \
-      --replication-policy=user-managed --locations=europe-west1
-
-unset DB_PW DB_PW_ENC GEMINI_KEY               # clear them from the shell
+unset DB_PW DB_PW_ENC                           # clear them from the shell
 ```
 
 `--locations=europe-west1` keeps the secret data in the EU.
+
+No Gemini API key is needed: Gemini runs on Vertex AI with the `clauseguard-api` service account (`STEP=iam` grants it a custom role that can only call models).
 
 **4. Check them** (prints the value, so do it privately):
 
@@ -182,7 +178,7 @@ gcloud secrets versions access latest --secret=cg-database-url
 **Changing a secret later:** add a new version, then redeploy so Cloud Run picks it up:
 
 ```bash
-printf '%s' "<new value>" | gcloud secrets versions add cg-gemini-api-key --data-file=-
+printf '%s' "<new value>" | gcloud secrets versions add cg-database-url --data-file=-
 STEP=service ./setup_load_balancer.sh
 ```
 

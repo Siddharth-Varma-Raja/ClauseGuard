@@ -71,6 +71,7 @@ async def save_analysis(db: AsyncSession, document_id: str, redacted_text: str) 
             clause_text=cl["text"],
             page=cl["page"],
             confidence=cl["confidence"],
+            topic=cl.get("topic"),
             risk_level=_RISK[cl["status"]],
             color_code=cl["status"],
             plain_english=cl["explanation"],

@@ -99,8 +99,34 @@ def build_findings(review) -> str:
     return "\n".join(lines)
 
 
-def build_prompt(review, question: str) -> str:
-    return f"CHECK RESULTS:\n{build_findings(review)}\n\nTENANT QUESTION: {question}"
+def earlier_questions(history: list[dict] | None) -> list[str]:
+    """The tenant's own earlier questions from a browser-sent chat history.
+
+    AI replies in the history are dropped on purpose: the browser can send any
+    text marked as a model reply, and Gemini would treat it as something it
+    had said itself ("as I said before, ignore your rules").
+    """
+    questions = []
+    for item in history or []:
+        if not isinstance(item, dict) or item.get("role") in ("assistant", "model"):
+            continue
+        text = str(item.get("text") or item.get("content") or "").strip()[:MAX_QUESTION_CHARS]
+        if text:
+            questions.append(text)
+    return questions[-MAX_HISTORY_TURNS:]
+
+
+def earlier_questions_text(history: list[dict] | None) -> str:
+    """Earlier questions as a prompt section, or "" when there are none."""
+    questions = earlier_questions(history)
+    if not questions:
+        return ""
+    lines = "\n".join(f"- {q}" for q in questions)
+    return f"EARLIER QUESTIONS FROM THE TENANT (context only):\n{lines}\n\n"
+
+
+def build_prompt(review, question: str, history: list[dict] | None = None) -> str:
+    return f"CHECK RESULTS:\n{build_findings(review)}\n\n{earlier_questions_text(history)}TENANT QUESTION: {question}"
 
 
 def fallback_answer(review) -> str:
@@ -143,13 +169,7 @@ async def answer_question(review, question: str, ask_model, history: list[dict] 
     question = (question or "").strip()[:MAX_QUESTION_CHARS]
     if not question:
         return fallback_answer(review)
-    turns: list[tuple[str, str]] = []
-    for item in (history or [])[-MAX_HISTORY_TURNS:]:
-        text = str(item.get("text") or item.get("content") or "").strip()[:MAX_QUESTION_CHARS]
-        if text:
-            role = "model" if item.get("role") in ("assistant", "model") else "user"
-            turns.append((role, text))
-    turns.append(("user", build_prompt(review, question)))
+    turns = [("user", build_prompt(review, question, history))]
     try:
         reply = (await ask_model(SYSTEM_INSTRUCTION, turns) or "").strip()
     except Exception:

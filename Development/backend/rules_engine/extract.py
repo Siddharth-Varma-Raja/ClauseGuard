@@ -104,3 +104,22 @@ def rent_review_months(text: str) -> float | None:
     if re.search(r"\b(?:annual(?:ly)?|yearly|every\s+year|once\s+a\s+year)\b", text, re.I):
         return 12.0
     return None
+
+
+_KEEP = r"\b(?:retain|retains|retained|keep|keeps|forfeit|forfeits|forfeited|non-refundable|not\s+(?:be\s+)?(?:returned|refunded|refundable))\b"
+_ALL = r"\b(?:automatically|entire|whole|full|all\s+of|regardless|in\s+all\s+cases|non-refundable|forfeit\w*)\b"
+_LAWFUL = r"\b(?:damage|arrears|unpaid|outstanding|wear\s+and\s+tear|lawful|notice|owed)\b"
+
+
+def deposit_kept_unconditionally(text: str) -> bool:
+    """True when the clause lets the landlord keep the deposit with no lawful reason given
+    (no mention of damage, unpaid rent or bills). False means: not sure, or reasons are given."""
+    t = text.lower()
+    if "deposit" not in t:
+        return False
+    return bool(re.search(_KEEP, t) and re.search(_ALL, t) and not re.search(_LAWFUL, t))
+
+
+def mentions_deposit_keeping(text: str) -> bool:
+    t = text.lower()
+    return "deposit" in t and bool(re.search(_KEEP, t))

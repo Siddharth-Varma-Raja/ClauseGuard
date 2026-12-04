@@ -24,6 +24,7 @@ export default function ReviewSummary({
   emailIds = [],
   onToggleEmail,
   actionCount = null,
+  topCount = 0,
   onShowActions,
 }: {
   analysis: Analysis;
@@ -33,6 +34,7 @@ export default function ReviewSummary({
   emailIds?: string[];
   onToggleEmail?: (clause: Clause) => void;
   actionCount?: number | null;
+  topCount?: number;
   onShowActions?: () => void;
 }) {
   const countOf = (status: Status) => clauses.filter((c) => c.status === status).length;
@@ -100,10 +102,14 @@ export default function ReviewSummary({
           </span>
           <span className="min-w-0 flex-1 text-sm text-mute">
             <b className="font-semibold text-ink">Your action list:</b>{" "}
-            {actionCount === 0 ? "nothing to act on was found in this lease." : `${actionCount} things your lease says you or your landlord must, can't or may do.`}
+            {actionCount === 0
+              ? "nothing to act on was found in this lease."
+              : topCount > 0
+                ? `${topCount} key ${topCount === 1 ? "action" : "actions"} to read first.`
+                : `${actionCount} things your lease says you or your landlord must, can't or may do.`}
           </span>
           <span className="hidden shrink-0 items-center gap-1 text-sm font-semibold text-brand sm:inline-flex">
-            View action list
+            {topCount > 0 && actionCount ? `View all ${actionCount}` : "View action list"}
             <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
           </span>
           <ArrowRight size={16} aria-hidden className="shrink-0 text-brand sm:hidden" />

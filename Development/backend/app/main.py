@@ -10,6 +10,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.translation_router import router as translation_router
 from app.api.lease_chat_router import router as lease_chat_router
+from app.api.feedback_router import router as feedback_router
+from app.api.admin_router import router as admin_router
 from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.dev_token import router as dev_router
 
@@ -57,6 +59,8 @@ app.add_middleware(RequestLoggingMiddleware)
 app.include_router(auth_router, prefix="/api")
 app.include_router(translation_router, prefix="/api")
 app.include_router(lease_chat_router, prefix="/api")
+app.include_router(feedback_router, prefix="/api")
+app.include_router(admin_router, prefix="/api")
 # Dev-only: /api/dev/token-by-uid returns a login token for ANY user with no
 # auth, so it must never be reachable in production. Off unless
 # ENABLE_DEV_TOKEN=true (local development only).

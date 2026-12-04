@@ -277,7 +277,7 @@ export default function LeaseReport({ analysis }: { analysis: Analysis }) {
         )}
 
         {tab === "all" && <AllTab clauses={clauses} risk={risk} onRisk={setRisk} onOpen={open} />}
-        {tab === "actions" && analysis.actionList && <LeaseActionList actionList={analysis.actionList} clauses={clauses} onView={open} showHeader={false} />}
+        {tab === "actions" && analysis.actionList && <LeaseActionList actionList={analysis.actionList} topActions={analysis.topActions} clauses={clauses} onView={open} showHeader={false} />}
         {tab === "details" && <DetailsTab analysis={analysis} end={end} busy={timeline.busy} onAddDates={addDatesToTimeline} />}
 
         {(tab !== "overview" || nextTab) && (
@@ -310,7 +310,7 @@ export default function LeaseReport({ analysis }: { analysis: Analysis }) {
           <LeaseDetails rows={printRows} missing={[]} />
           {analysis.actionList && (
             <div className="mt-6 break-before-page">
-              <LeaseActionList actionList={analysis.actionList} clauses={clauses} onView={open} />
+              <LeaseActionList actionList={analysis.actionList} topActions={analysis.topActions} clauses={clauses} onView={open} />
             </div>
           )}
           <NextSteps counts={counts} onDownload={downloadReport} onEmail={openEmail} />

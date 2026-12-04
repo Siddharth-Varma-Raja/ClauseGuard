@@ -22,16 +22,20 @@ from language_stream.labels import read_jsonl
 from language_stream.train_tfidf import MIN_EXAMPLES, make_hybrid_model
 
 
-def score(rows, extra, labels):
-    """Macro-F1 over all original clauses; `extra` rows are added to every training set."""
+def score(rows, extra, labels, progress=None):
+    """Macro-F1 over all original clauses; `extra` rows are added to every training set.
+    `progress(done, total)`, if given, is called after each held-out lease."""
     y_true, y_pred = [], []
-    for held_out in sorted({r["lease_id"] for r in rows}):
+    leases = sorted({r["lease_id"] for r in rows})
+    for done, held_out in enumerate(leases, start=1):
         train = [r for r in rows if r["lease_id"] != held_out] + extra
         test = [r for r in rows if r["lease_id"] == held_out]
         model = make_hybrid_model()
         model.fit([r["text"] for r in train], [r["category"] for r in train])
         y_pred += list(model.predict([r["text"] for r in test]))
         y_true += [r["category"] for r in test]
+        if progress:
+            progress(done, len(leases))
     return f1_score(y_true, y_pred, average="macro", labels=labels, zero_division=0)
 
 
