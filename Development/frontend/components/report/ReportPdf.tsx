@@ -8,7 +8,7 @@ import IssuesPage from "./pdf/IssuesPage";
 import NextStepsPage from "./pdf/NextStepsPage";
 import ActionListPage from "./pdf/ActionListPage";
 
-Font.registerHyphenationCallback((word) => [word]);
+Font.registerHyphenationCallback((word) => (word.length > 24 ? word.match(/.{1,12}/g) ?? [word] : [word]));
 
 export default function ReportPdf({ analysis, leaseName, end, userName, userEmail }: { analysis: Analysis; leaseName: string; end: string | null; userName: string; userEmail: string }) {
     const { clauses } = analysis;
@@ -49,7 +49,7 @@ export default function ReportPdf({ analysis, leaseName, end, userName, userEmai
 
     return (
         <Document title={`ClauseGuard report - ${leaseName}`} author="ClauseGuard">
-            <CoverPage {...page} fileName={analysis.fileName} pageCount={analysis.pageCount} total={total} issues={flagged.length} details={details} contents={contents} />
+            <CoverPage {...page} fileName={leaseName} pageCount={analysis.pageCount} total={total} issues={flagged.length} details={details} contents={contents} />
             <OverviewPage {...page} total={total} counts={counts} facts={facts} />
             {analysis.actionList && <ActionListPage {...page} actionList={analysis.actionList} />}
             <ClausesPage {...page} clauses={clauses} />
