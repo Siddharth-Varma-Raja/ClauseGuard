@@ -4,8 +4,9 @@ Topic corrections
 A tenant says the topic ClauseGuard gave a clause is wrong. An admin approves or rejects it; only
 approved corrections are used when the clause classifier is retrained (language_stream/retrain.py).
 
-The clause text is copied into the row (it is already redacted when the analysis is saved), so a
-correction still works as training data if the lease is deleted later.
+The clause text is copied into the row (it is already redacted when the analysis is saved). If the lease
+or the user is deleted, the correction is deleted with it (GDPR). A model that was already trained from it is
+not changed.
 """
 
 import enum
@@ -29,7 +30,7 @@ class TopicCorrection(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     clause_review_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("clause_reviews.id", ondelete="SET NULL"), nullable=True,
+        String(36), ForeignKey("clause_reviews.id", ondelete="CASCADE"), nullable=True,
     )
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False,
