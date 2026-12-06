@@ -1,6 +1,5 @@
 import AppHeader from "@/components/AppHeader"
 import AppSidebar from "@/components/AppSidebar"
-//import Footer from "@/components/Footer"
 import RequireAuth from "@/components/auth/RequireAuth"
 import type { ReactNode } from "react"
 
