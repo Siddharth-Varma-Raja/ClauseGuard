@@ -854,7 +854,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
       {emailToast > 0 && !emailOpen && (
         <div
           role="status"
-          className="fixed inset-x-4 top-[4.75rem] z-[70] mx-auto flex max-w-md animate-pop-in items-center gap-3 rounded-2xl bg-brand-dark py-2 pl-4 pr-2 text-sm text-white shadow-xl md:bottom-6 md:top-auto"
+          className="fixed inset-x-4 top-[4.75rem] z-[70] mx-auto flex max-w-md animate-pop-in items-center gap-3 rounded-2xl bg-brand-dark py-2 pl-4 pr-2 text-sm text-white shadow-xl md:bottom-6 md:top-auto lg:hidden"
         >
           <Check size={17} className="shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
@@ -963,7 +963,7 @@ function SummaryBar({
         <div
           data-tour="verdict-banner"
           title="Flagged clauses you have marked as reviewed"
-          className="ml-auto flex h-12 shrink-0 items-center gap-3 rounded-full border border-line bg-white pl-5 pr-1.5 shadow-soft"
+          className="ml-auto flex h-12 shrink-0 items-center gap-3 rounded-full border border-line bg-white pl-5 pr-0.5 shadow-soft"
         >
           <span className="text-sm text-mute max-lg:sr-only">Issues checked</span>
           <span className="h-1.5 w-16 overflow-hidden rounded-full bg-line">
@@ -977,7 +977,7 @@ function SummaryBar({
               type="button"
               onClick={onCheckNext}
               title="Check next issue"
-              className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand-dark px-4 text-sm font-semibold text-white transition hover:bg-brand active:scale-95 max-lg:w-9 max-lg:px-0"
+              className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand-dark px-4 text-sm font-semibold text-white transition hover:bg-brand active:scale-95 max-lg:w-11 max-lg:px-0"
             >
               <span className="max-lg:sr-only">Check next</span>
               <ArrowRight size={15} aria-hidden />

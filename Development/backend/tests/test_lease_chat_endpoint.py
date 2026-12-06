@@ -99,3 +99,70 @@ def test_empty_question_is_400_and_missing_is_422(client):
 def test_unknown_analysis_is_404(client):
     r = client.post("/api/analyses/does-not-exist/questions", json={"question": "What is wrong?"})
     assert r.status_code == 404
+
+
+# ── _ask_gemini: the async Gemini client, timeouts and the backup model ─────────
+
+def _fake_client(behaviour):
+    """A genai client whose aio.models.generate_content runs behaviour(model)."""
+    class AsyncModels:
+        async def generate_content(self, *, model, contents, config):
+            return await behaviour(model)
+    return types.SimpleNamespace(aio=types.SimpleNamespace(models=AsyncModels()))
+
+
+def test_ask_gemini_uses_the_async_client(monkeypatch):
+    async def answer(model):
+        return types.SimpleNamespace(text=f"answer from {model}")
+
+    monkeypatch.setattr(lc, "get_genai_client", lambda: _fake_client(answer))
+    assert asyncio.run(lc._ask_gemini("system", [("user", "hi")])) == f"answer from {lc.MODEL_NAMES[0]}"
+
+
+def test_slow_first_model_is_cancelled_and_backup_answers(monkeypatch):
+    first, backup = lc.MODEL_NAMES[0], lc.MODEL_NAMES[1]
+    cancelled = []
+
+    async def behaviour(model):
+        if model == first:
+            try:
+                await asyncio.sleep(5)
+            except asyncio.CancelledError:
+                cancelled.append(model)
+                raise
+        return types.SimpleNamespace(text=f"answer from {model}")
+
+    monkeypatch.setattr(lc, "get_genai_client", lambda: _fake_client(behaviour))
+    monkeypatch.setattr(lc, "TIMEOUT_SECONDS", 0.05)
+    assert asyncio.run(lc._ask_gemini("system", [("user", "hi")])) == f"answer from {backup}"
+    assert cancelled == [first]  # the timed-out call was stopped, not left running
+
+
+def test_both_models_timing_out_raises_for_the_fallback(monkeypatch):
+    async def never(model):
+        await asyncio.sleep(5)
+
+    monkeypatch.setattr(lc, "get_genai_client", lambda: _fake_client(never))
+    monkeypatch.setattr(lc, "TIMEOUT_SECONDS", 0.05)
+    with pytest.raises(asyncio.TimeoutError):
+        asyncio.run(lc._ask_gemini("system", [("user", "hi")]))
+
+
+def test_questions_are_answered_while_others_wait_for_gemini(monkeypatch):
+    """Ten questions waiting on Gemini at once all finish in about one call's time:
+    nothing queues behind a worker-thread pool."""
+    async def answer(model):
+        await asyncio.sleep(0.2)
+        return types.SimpleNamespace(text="ok")
+
+    monkeypatch.setattr(lc, "get_genai_client", lambda: _fake_client(answer))
+
+    async def ten_at_once():
+        loop = asyncio.get_running_loop()
+        start = loop.time()
+        answers = await asyncio.gather(*(lc._ask_gemini("s", [("user", "q")]) for _ in range(10)))
+        return answers, loop.time() - start
+
+    answers, seconds = asyncio.run(ten_at_once())
+    assert answers == ["ok"] * 10
+    assert seconds < 1.0

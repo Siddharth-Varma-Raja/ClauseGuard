@@ -105,7 +105,7 @@ export default function AskClauseGuard({
             onClick={() => onOpenChange(false)}
             aria-label="Collapse chat"
             title="Collapse"
-            className="grid size-9 cursor-pointer place-items-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white"
+            className="grid size-9 max-sm:size-11 cursor-pointer place-items-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white"
           >
             <ChevronDown size={20} />
           </button>
@@ -125,7 +125,7 @@ export default function AskClauseGuard({
                     <button
                       type="button"
                       onClick={() => ask(s)}
-                      className="w-full cursor-pointer rounded-xl border border-line px-3 py-2 text-left text-sm text-brand-dark transition-colors hover:border-brand hover:bg-brand-soft"
+                      className="w-full cursor-pointer rounded-xl border border-line px-3 py-2 text-left max-sm:min-h-11 text-sm text-brand-dark transition-colors hover:border-brand hover:bg-brand-soft"
                     >
                       {s}
                     </button>
@@ -225,7 +225,7 @@ export default function AskClauseGuard({
                 type="submit"
                 disabled={sending || !question.trim()}
                 aria-label="Send question"
-                className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-brand text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
+                className="grid size-10 shrink-0 max-sm:size-11 cursor-pointer place-items-center rounded-full bg-brand text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Send size={17} />
               </button>

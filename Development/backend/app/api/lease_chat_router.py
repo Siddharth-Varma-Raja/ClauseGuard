@@ -33,9 +33,11 @@ async def _ask_gemini(system_instruction: str, turns: list[tuple[str, str]]) -> 
     last_error: Exception | None = None
     for model in MODEL_NAMES:
         try:
+            # The async client, not a worker thread: the timeout then covers only
+            # Gemini's answer (not a wait for a free thread, which uploads also
+            # use), and on timeout the call is cancelled rather than left running.
             response = await asyncio.wait_for(
-                asyncio.to_thread(
-                    client.models.generate_content,
+                client.aio.models.generate_content(
                     model=model,
                     contents=contents,
                     config=types.GenerateContentConfig(system_instruction=system_instruction, temperature=0.2),
