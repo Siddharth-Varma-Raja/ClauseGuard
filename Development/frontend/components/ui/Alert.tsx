@@ -10,7 +10,7 @@ export default function Alert({ children, tone = "error" }: AlertProps) {
     <p
       role={tone === "error" ? "alert" : "status"}
       className={cn(
-        "rounded-xl border px-4 py-3 text-sm font-medium",
+        "animate-fade-up rounded-xl border px-4 py-3 text-sm font-medium",
         tone === "error" ? "border-bad-line bg-bad-bg text-bad" : "border-ok-line bg-ok-bg text-ok"
       )}
     >
