@@ -14,8 +14,6 @@ export default function PageTour({ tourId, steps, showButton = false, autoStart 
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    // Auto-start only during the first session after signup; otherwise the
-    // tour opens only from a "Take a tour" button (the START_TOUR event below).
     if (!autoStart || !isOnboarding(auth.currentUser?.uid) || hasSeenTour(tourId)) return;
     const timer = setTimeout(() => setOpen(true), 400);
     return () => clearTimeout(timer);

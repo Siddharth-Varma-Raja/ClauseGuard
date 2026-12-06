@@ -99,7 +99,7 @@ export default function AppHeader() {
                                 }}
                                 aria-label="Take the tour of this page"
                                 title="Take the tour of this page"
-                                className="grid size-10 cursor-pointer place-items-center rounded-full border border-line bg-white text-brand-dark transition-colors hover:border-brand hover:bg-brand-soft"
+                                className="grid size-11 cursor-pointer place-items-center rounded-full border border-line bg-white text-brand-dark transition-colors hover:border-brand hover:bg-brand-soft"
                             >
                                 <CircleHelp size={19} />
                             </button>
@@ -115,7 +115,7 @@ export default function AppHeader() {
                                 aria-label="Your account"
                                 aria-expanded={profileOpen}
                                 className={cn(
-                                    "flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-white p-1 pr-2.5 text-mute transition-colors hover:border-brand hover:text-brand-dark",
+                                    "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-white p-1 pr-2.5 text-mute transition-colors hover:border-brand hover:text-brand-dark",
                                     (profileOpen || onSettings) && "border-brand text-brand-dark ring-4 ring-brand-soft",
                                 )}
                             >

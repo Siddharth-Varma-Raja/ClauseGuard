@@ -240,7 +240,7 @@ export default function TimelinePage() {
               data-tour="add-to-calendar"
               onClick={() => setExportIds(null)}
               disabled={upcoming.length === 0}
-              className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-brand/30 bg-white px-3.5 text-sm font-semibold text-brand-dark shadow-soft hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 max-sm:h-[45px] cursor-pointer items-center justify-center gap-2 rounded-lg border border-brand/30 bg-white px-3.5 text-sm font-semibold text-brand-dark shadow-soft hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50"
             >
               <BellRing size={17} aria-hidden />
               Get reminders
@@ -250,7 +250,7 @@ export default function TimelinePage() {
               data-tour="add-event"
               onClick={() => setForm({ editing: null, date: day ?? undefined })}
               disabled={events === null}
-              className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-3.5 text-sm font-semibold text-white shadow-soft hover:bg-brand-dark disabled:opacity-50"
+              className="inline-flex h-10 max-sm:h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-3.5 text-sm font-semibold text-white shadow-soft hover:bg-brand-dark disabled:opacity-50"
             >
               <Plus size={17} aria-hidden />
               Add date
