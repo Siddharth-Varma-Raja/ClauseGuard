@@ -119,6 +119,26 @@ def test_ask_gemini_uses_the_async_client(monkeypatch):
     assert asyncio.run(lc._ask_gemini("system", [("user", "hi")])) == f"answer from {lc.MODEL_NAMES[0]}"
 
 
+def test_each_model_gets_little_thinking_and_an_output_limit(monkeypatch):
+    """Thinking made broad questions take over 12 s, so it is kept low (first model) or off (backup)."""
+    configs = {}
+
+    class AsyncModels:
+        async def generate_content(self, *, model, contents, config):
+            configs[model] = config
+            if model == lc.MODEL_NAMES[0]:
+                raise RuntimeError("first model down")
+            return types.SimpleNamespace(text="ok")
+
+    monkeypatch.setattr(lc, "get_genai_client", lambda: types.SimpleNamespace(aio=types.SimpleNamespace(models=AsyncModels())))
+    assert asyncio.run(lc._ask_gemini("system", [("user", "hi")])) == "ok"
+    first, backup = (configs[m] for m in lc.MODEL_NAMES)
+    assert first.thinking_config.thinking_level.value.lower() == "low"
+    assert backup.thinking_config.thinking_budget == 0
+    assert first.max_output_tokens == backup.max_output_tokens == lc.MAX_OUTPUT_TOKENS
+    assert first.system_instruction == "system"
+
+
 def test_slow_first_model_is_cancelled_and_backup_answers(monkeypatch):
     first, backup = lc.MODEL_NAMES[0], lc.MODEL_NAMES[1]
     cancelled = []

@@ -30,4 +30,6 @@ EXPOSE 8080
 # Migrations run on start-up by default (Render, local Docker). On Cloud Run
 # they run as a separate job (`clauseguard-migrate`) so scaled-out instances
 # never race each other, and the service sets RUN_MIGRATIONS=false.
-CMD ["sh", "-c", "if [ \"$RUN_MIGRATIONS\" != \"false\" ]; then alembic upgrade head; fi && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080}"]
+# UVICORN_WORKERS: server processes. The upload pipeline is CPU-bound Python, so one
+# process uses at most one core; Cloud Run sets 2 to match its 2 vCPUs.
+CMD ["sh", "-c", "if [ \"$RUN_MIGRATIONS\" != \"false\" ]; then alembic upgrade head; fi && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080} --workers ${UVICORN_WORKERS:-1}"]
