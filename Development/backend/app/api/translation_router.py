@@ -6,6 +6,7 @@ to ClauseGuard database models, serializing output to camelCase
 and mapping status levels (likely_unenforceable -> red, etc.).
 """
 
+import functools
 import json
 import logging
 import magic
@@ -97,6 +98,17 @@ def map_risk_to_status(risk_level: Any) -> str:
     return mapping.get(val, "grey")
 
 
+# A clause question that Gemini has not answered by then gets the fallback reply.
+CLAUSE_QUESTION_TIMEOUT_SECONDS = 12
+
+
+@functools.lru_cache(maxsize=4)
+def _shared_genai_client(project_id: str, location: str) -> genai.Client:
+    # One client per process: it keeps its connections and credentials, so
+    # each request does not set them up again.
+    return genai.Client(vertexai=True, project=project_id, location=location)
+
+
 def get_genai_client() -> genai.Client:
     project_id = settings.gcp_project_id or os.environ.get("GCP_PROJECT_ID")
     if not project_id:
@@ -104,11 +116,7 @@ def get_genai_client() -> genai.Client:
             status_code=503,
             detail="GCP_PROJECT_ID is not configured in backend environment.",
         )
-    return genai.Client(
-        vertexai=True,
-        project=project_id,
-        location=settings.vertex_location,
-    )
+    return _shared_genai_client(project_id, settings.vertex_location)
 
 
 _ALLOWED_CONTENT_TYPES = {
@@ -829,18 +837,23 @@ async def ask_clause_question(
 
     try:
         client = get_genai_client()
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=system_instruction,
-                temperature=0.2,
-                max_output_tokens=1024,
+        # The async client: a blocking call here would stop this instance from
+        # serving any other request until Gemini answered.
+        response = await asyncio.wait_for(
+            client.aio.models.generate_content(
+                model="gemini-3.5-flash-lite",
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_instruction,
+                    temperature=0.2,
+                    max_output_tokens=1024,
+                ),
             ),
+            timeout=CLAUSE_QUESTION_TIMEOUT_SECONDS,
         )
         reply = response.text or "No response could be generated."
     except Exception as e:
-        logger.error(f"Per-clause AI question error: {e}")
+        logger.error(f"Per-clause AI question error: {e!r}")
         reply = (
             f"Under Irish tenancy law, this clause ('{clause.clause_title}') should be reviewed carefully. "
             f"Irish Residential Tenancies legislation provides mandatory statutory protections regarding "
