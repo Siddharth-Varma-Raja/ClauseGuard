@@ -1,0 +1,3 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+DELETE,DELETE /api/analyses/[id],HTTPError('503 Server Error: Service Unavailable for url: DELETE /api/analyses/[id]'),1,2026-12-06T20:23:33Z,2026-12-06T20:23:33Z
+POST,POST /api/analyses [upload],HTTPError('503 Server Error: Service Unavailable for url: POST /api/analyses [upload]'),2,2026-12-06T20:20:19Z,2026-12-06T20:20:23Z

@@ -1,0 +1,10 @@
+# cloud-paid-after-fix: Cloud Monitoring, per minute (UTC), test ran 2026-12-06T23:03:07Z to 2026-12-06T23:06:07Z
+Cloud Run instances        peak=1  23:02=1 23:03=1 23:04=1 23:05=1 23:06=1 23:07=1 23:08=1
+Cloud Run CPU p95 %        peak=9  23:03=2 23:04=2 23:05=9 23:06=8 23:07=7 23:08=3
+Cloud Run memory p95 %     peak=11  23:03=6 23:04=6 23:05=10 23:06=11 23:07=11 23:08=11
+Cloud Run p95 latency ms   peak=21303  23:04=8055 23:05=1919 23:06=1327 23:07=21303 23:08=5370
+Cloud Run 5xx/min          peak=0  23:02=0 23:03=0 23:04=0 23:05=0 23:06=0
+Cloud Run 429/min          (no data)
+Container starts           peak=2  23:02=2 23:03=2 23:04=2 23:05=2 23:06=2 23:07=1 23:08=1
+Cloud SQL CPU %            peak=13  23:02=11 23:03=11 23:04=12 23:05=13 23:06=13 23:07=12 23:08=11
+Cloud SQL connections      peak=12  23:02=6 23:03=7 23:04=12 23:05=12 23:06=12 23:07=12 23:08=10
