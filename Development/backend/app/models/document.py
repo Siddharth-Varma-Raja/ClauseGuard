@@ -104,7 +104,7 @@ class Document(Base):
     )
 
     # ── Relationships ─────────────────────────────────────────────────────────
-    owner = relationship("User", back_populates="documents", lazy="selectin")
+    owner = relationship("User", back_populates="documents", lazy="raise_on_sql")
 
     # ── Table-level indexes ───────────────────────────────────────────────────
     __table_args__ = (

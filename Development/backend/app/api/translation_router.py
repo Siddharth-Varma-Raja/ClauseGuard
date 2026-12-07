@@ -24,6 +24,7 @@ from google import genai
 from google.genai import types
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.api.deps import get_current_user
 from app.config import settings
@@ -75,6 +76,7 @@ from app.schemas.translation import (
 )
 from app.services.analysis.lease_chat import earlier_questions_text
 from app.services.analysis.persist import save_analysis
+from app.services.analysis.source_cache import sources_for_report
 from app.services.document.pipeline import EstimateCallback, PipelineError, StepCallback, run_upload_pipeline
 from app.services.document.storage import delete_from_gcs
 from app.services.notice_checker import check_notice_rules
@@ -251,8 +253,12 @@ async def get_analysis(
             detail="Analysis not found.",
         )
 
+    # Clauses are loaded every time (is_reviewed and topic change); their
+    # sources never change, so they come from source_cache instead.
     review_result = await db.execute(
-        select(DocumentReview).where(DocumentReview.document_id == id)
+        select(DocumentReview)
+        .options(selectinload(DocumentReview.clauses).noload(ClauseReview.sources))
+        .where(DocumentReview.document_id == id)
     )
     review = review_result.scalar_one_or_none()
 
@@ -296,6 +302,8 @@ async def get_analysis(
             )).scalars()
         }
 
+        sources_by_clause = await sources_for_report(db, review.id, [c.id for c in review.clauses])
+
         for c in review.clauses:
             steps: List[str] = []
             if c.suggested_steps:
@@ -304,16 +312,7 @@ async def get_analysis(
                 except Exception:
                     steps = [c.suggested_steps]
 
-            sources: List[SourceItem] = []
-            for s in c.sources:
-                sources.append(
-                    SourceItem(
-                        kind=s.source_type.value if hasattr(s.source_type, "value") else str(s.source_type),
-                        title=s.source_name,
-                        url=s.link,
-                        note=s.description,
-                    )
-                )
+            sources = [SourceItem(**s) for s in sources_by_clause.get(c.id, [])]
 
             clauses_list.append(
                 ClauseItem(
