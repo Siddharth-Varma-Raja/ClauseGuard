@@ -154,7 +154,7 @@ export default function MobileDashboard({
                         {shown.map((item, index) => {
                             const Icon = ICON[item.kind];
                             return (
-                                <li key={item.key} className="border-b border-line last:border-0">
+                                <li key={item.key} className={`border-b border-line last:border-0 ${index >= 3 ? "animate-fade-up" : ""}`}>
                                     <Link href={item.href} className="flex items-center gap-3 px-4 py-4 active:bg-surface">
                                         <span className={`relative grid size-11 shrink-0 place-items-center rounded-2xl ${TONE[item.tone]}`}>
                                             <Icon size={20} aria-hidden />
