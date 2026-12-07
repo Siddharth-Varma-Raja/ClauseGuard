@@ -24,7 +24,7 @@ from google import genai
 from google.genai import types
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import noload
 
 from app.api.deps import get_current_user
 from app.config import settings
@@ -239,28 +239,25 @@ async def get_analysis(
     db: AsyncSession = Depends(get_db),
 ) -> AnalysisDetail:
     """Retrieve full clause-by-clause analysis for a document."""
-    doc_result = await db.execute(
-        select(Document).where(
+    # Three queries: the document with its review (one-to-one), the clauses
+    # with this user's corrections, and the version history. Sources come
+    # from source_cache.
+    doc_row = (await db.execute(
+        select(Document, DocumentReview)
+        .outerjoin(DocumentReview, DocumentReview.document_id == Document.id)
+        .options(noload(DocumentReview.clauses))
+        .where(
             Document.id == id,
             Document.user_id == current_user.id,
-            Document.is_deleted == False,  
+            Document.is_deleted == False,  # noqa: E712
         )
-    )
-    doc = doc_result.scalar_one_or_none()
-    if not doc:
+    )).first()
+    if not doc_row:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Analysis not found.",
         )
-
-    # Clauses are loaded every time (is_reviewed and topic change); their
-    # sources never change, so they come from source_cache instead.
-    review_result = await db.execute(
-        select(DocumentReview)
-        .options(selectinload(DocumentReview.clauses).noload(ClauseReview.sources))
-        .where(DocumentReview.document_id == id)
-    )
-    review = review_result.scalar_one_or_none()
+    doc, review = doc_row
 
     counts = StatusCounts()
     clauses_list: List[ClauseItem] = []
@@ -292,19 +289,26 @@ async def get_analysis(
         if action_list:
             top_actions = prioritise(action_list)
 
-        corrections = {
-            row.clause_review_id: row
-            for row in (await db.execute(
-                select(TopicCorrection).where(
-                    TopicCorrection.user_id == current_user.id,
-                    TopicCorrection.clause_review_id.in_([c.id for c in review.clauses]),
-                )
-            )).scalars()
-        }
+        # Clauses are read every time (is_reviewed and topic change). A user
+        # has at most one correction per clause (uq_topic_corrections_clause_user),
+        # so the outer join gives one row per clause.
+        clause_rows = (await db.execute(
+            select(ClauseReview, TopicCorrection)
+            .outerjoin(
+                TopicCorrection,
+                (TopicCorrection.clause_review_id == ClauseReview.id)
+                & (TopicCorrection.user_id == current_user.id),
+            )
+            .options(noload(ClauseReview.sources))
+            .where(ClauseReview.review_id == review.id)
+            .order_by(ClauseReview.clause_number)
+        )).all()
+        clauses = [c for c, _ in clause_rows]
+        corrections = {c.id: tc for c, tc in clause_rows if tc is not None}
 
-        sources_by_clause = await sources_for_report(db, review.id, [c.id for c in review.clauses])
+        sources_by_clause = await sources_for_report(db, review.id, [c.id for c in clauses])
 
-        for c in review.clauses:
+        for c in clauses:
             steps: List[str] = []
             if c.suggested_steps:
                 try:

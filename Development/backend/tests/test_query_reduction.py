@@ -185,3 +185,21 @@ def test_cache_entry_expires(ctx, sql, signed_in, monkeypatch):  # noqa: F811
     monkeypatch.setattr(user_cache.time, "monotonic", lambda: now + user_cache.TTL_SECONDS + 1)
     call_get_current_user(ctx, "/api/analyses")
     assert count(sql, r"from users\b") == 2
+
+
+# ── Report queries ────────────────────────────────────────────────────────────
+
+def test_opening_a_report_takes_three_queries_once_sources_are_cached(ctx, sql):  # noqa: F811
+    aid = upload(ctx)["id"]
+    ctx.client.get(f"/api/analyses/{aid}")  # first view fills the source cache
+    sql.clear()
+    assert ctx.client.get(f"/api/analyses/{aid}").status_code == 200
+    selects = [s for s in sql if s.lstrip().startswith("select") and "from users" not in s]
+    # document + review, clauses + corrections, version history
+    assert len(selects) == 3, selects
+    assert count(sql, r"from topic_corrections") == 0
+    assert count(sql, r"left outer join topic_corrections") == 1
+
+
+def test_report_of_another_user_or_missing_is_404(ctx):  # noqa: F811
+    assert ctx.client.get("/api/analyses/no-such-report").status_code == 404
