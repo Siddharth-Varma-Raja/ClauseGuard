@@ -21,6 +21,7 @@ export default function LeasePage() {
   const [toDelete, setToDelete] = useState<AnalysisSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [closingDelete, setClosingDelete] = useState(false);
   const [message, setMessage] = useState("");
   const [page, setPage] = useState(1);
   const [shownCount, setShownCount] = useState(PAGE_SIZE);
@@ -79,6 +80,17 @@ export default function LeasePage() {
     setToDelete(lease);
   }
 
+  function closeDelete() {
+    const done = () => {
+      setToDelete(null);
+      setClosingDelete(false);
+    };
+    if (window.matchMedia("(max-width: 767px) and (prefers-reduced-motion: no-preference)").matches) {
+      setClosingDelete(true);
+      setTimeout(done, 250);
+    } else done();
+  }
+
   async function confirmDelete() {
     if (!toDelete) return;
     setDeleting(true);
@@ -87,7 +99,7 @@ export default function LeasePage() {
       await deleteAnalysis(toDelete.id);
       setLeases((current) => (current ?? []).filter((lease) => lease.id !== toDelete.id));
       setMessage(`“${toDelete.propertyAddress || toDelete.fileName}” was deleted.`);
-      setToDelete(null);
+      closeDelete();
     } catch (err) {
       setDeleteError(errorMessage(err, "The lease could not be deleted. Try again."));
     }
@@ -227,8 +239,8 @@ export default function LeasePage() {
 
       {toDelete && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center md:items-center" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-text">
-          <button type="button" aria-label="Cancel" tabIndex={-1} onClick={() => !deleting && setToDelete(null)} className="absolute inset-0 animate-fade-in cursor-default bg-ink/40" />
-          <div className="relative w-full animate-sheet-up rounded-t-3xl bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl md:max-w-md md:animate-pop-in md:rounded-3xl md:pb-6">
+          <button type="button" aria-label="Cancel" tabIndex={-1} onClick={() => !deleting && closeDelete()} className="absolute inset-0 animate-fade-in cursor-default bg-ink/40" />
+          <div className={`relative w-full animate-pop-in rounded-t-3xl bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl md:max-w-md md:rounded-3xl md:pb-6 ${closingDelete ? "max-md:[animation:sheetDown_0.25s_ease-in_forwards]!" : "motion-safe:max-md:[animation:sheetUp_0.32s_cubic-bezier(0.16,1,0.3,1)]!"}`}>
             <span className="grid size-12 place-items-center rounded-2xl bg-bad-bg text-bad">
               <Trash2 size={22} aria-hidden />
             </span>
@@ -245,7 +257,7 @@ export default function LeasePage() {
               <button
                 type="button"
                 autoFocus
-                onClick={() => setToDelete(null)}
+                onClick={closeDelete}
                 disabled={deleting}
                 className="min-h-12 cursor-pointer rounded-xl border border-line bg-white px-5 font-semibold text-ink hover:bg-surface disabled:opacity-60"
               >

@@ -74,7 +74,7 @@ export default function NoticeResultPage() {
     : [];
   const active = Math.max(0, tabs.findIndex((item) => item.key === tab));
   const hasSide = !!notice && (notice.keyDates.length > 0 || notice.nextSteps.length > 0);
-  const shownOnPhone = (key: Tab) => (tab === key ? "flex" : "hidden lg:flex");
+  const shownOnPhone = (key: Tab) => (tab === key ? "flex animate-fade-up" : "hidden animate-fade-up lg:flex");
 
   return (
     <div className="-m-5 min-h-screen bg-[#eaf1f2] p-4 sm:p-6 md:-m-8 md:p-8">
@@ -138,8 +138,8 @@ export default function NoticeResultPage() {
               <CheckList checks={notice.checks} className={shownOnPhone("checks")} />
               {hasSide && (
                 <div className="flex flex-col gap-4">
-                  {notice.keyDates.length > 0 && <KeyDates notice={notice} className={tab === "dates" ? "" : "hidden lg:block"} />}
-                  {notice.nextSteps.length > 0 && <NextSteps steps={notice.nextSteps} className={tab === "steps" ? "" : "hidden lg:block"} />}
+                  {notice.keyDates.length > 0 && <KeyDates notice={notice} className={tab === "dates" ? "animate-fade-up" : "hidden animate-fade-up lg:block"} />}
+                  {notice.nextSteps.length > 0 && <NextSteps steps={notice.nextSteps} className={tab === "steps" ? "animate-fade-up" : "hidden animate-fade-up lg:block"} />}
                 </div>
               )}
             </div>

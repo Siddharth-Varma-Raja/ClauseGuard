@@ -485,11 +485,13 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
       )}
 
       {view === "changes" && previousVersion && (
-        <WhatChanged analysis={analysis} previousVersion={previousVersion} onOpenClause={openInLease} onEmail={openEmail} />
+        <div className="animate-fade-in">
+          <WhatChanged analysis={analysis} previousVersion={previousVersion} onOpenClause={openInLease} onEmail={openEmail} />
+        </div>
       )}
 
       {view === "summary" && (
-        <>
+        <div className="animate-fade-in">
           <MobileSummary
             analysis={analysis}
             clauses={clauses}
@@ -512,17 +514,17 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
               onShowActions={() => changeView("actions")}
             />
           </div>
-        </>
+        </div>
       )}
 
       {view === "actions" && analysis.actionList && (
-        <div className="mt-4">
+        <div className="mt-4 animate-fade-in">
           <LeaseActionList actionList={analysis.actionList} topActions={analysis.topActions} clauses={clauses} onView={openInLease} onCorrect={correctClause} />
         </div>
       )}
 
       {view === "lease" && (
-        <div id="lease-view" ref={gridRef} className="mt-3 grid scroll-mt-20 grid-cols-1 gap-4 max-md:pb-20 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_460px]">
+        <div id="lease-view" ref={gridRef} className="mt-3 grid animate-fade-in scroll-mt-20 grid-cols-1 gap-4 max-md:pb-20 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_460px]">
           <div className="flex items-center gap-2 md:hidden">
             <div role="tablist" aria-label="Show" className="relative grid min-w-0 flex-1 grid-cols-2 rounded-full border border-line bg-white p-1 shadow-soft">
               <span
@@ -536,7 +538,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
                   role="tab"
                   aria-selected={leaseTab === tab}
                   onClick={() => setLeaseTab(tab)}
-                  className={cn("relative flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors duration-300", leaseTab === tab ? "text-white" : "text-mute")}
+                  className={cn("relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors duration-300", leaseTab === tab ? "text-white" : "text-mute")}
                 >
                   {tab === "document" ? (
                     <>
@@ -623,7 +625,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
           )}
 
           {leaseTab === "document" && (
-            <div className="flex items-center gap-1 rounded-2xl border border-line bg-white p-1 shadow-soft md:hidden">
+            <div className="flex animate-fade-up items-center gap-1 rounded-2xl border border-line bg-white p-1 shadow-soft md:hidden">
               <button
                 type="button"
                 aria-label="Previous page"
@@ -651,7 +653,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
           <section
             data-tour="annotated-lease"
             aria-label="Annotated lease"
-            className={cn("flex min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-[#e7ecee]", leaseTab === "issues" && "max-md:hidden")}
+            className={cn("flex min-h-0 min-w-0 animate-fade-up flex-col overflow-hidden rounded-3xl border border-line bg-[#e7ecee]", leaseTab === "issues" && "max-md:hidden")}
           >
             <div className="relative flex shrink-0 flex-wrap items-center justify-center gap-3 border-b border-line bg-white px-2 py-1.5 max-md:hidden md:justify-between md:px-4 md:py-2">
               <span className="absolute inset-x-0 bottom-0 h-[3px] bg-line md:hidden" aria-hidden>

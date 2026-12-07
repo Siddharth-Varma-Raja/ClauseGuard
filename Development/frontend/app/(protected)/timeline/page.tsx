@@ -36,7 +36,7 @@ function savedLeaseId() {
 function saveLeaseId(id: string) {
   try {
     localStorage.setItem(LEASE_KEY, id);
-  } catch {}
+  } catch { }
 }
 
 function leaseName(lease: AnalysisSummary) {
@@ -286,7 +286,7 @@ export default function TimelinePage() {
                 <div className="shrink-0">
                   <NextUp event={nextEvent(list, today)} today={today} onRemind={actions.onExport} onAdd={() => setForm({ editing: null })} />
                 </div>
-                <div className={calendarOpen ? "h-[340px] lg:h-auto lg:min-h-0 lg:flex-1" : "hidden lg:block lg:min-h-0 lg:flex-1"}>
+                <div className={calendarOpen ? "h-[340px] animate-fade-up lg:h-auto lg:min-h-0 lg:flex-1" : "hidden lg:block lg:min-h-0 lg:flex-1"}>
                   <MiniCalendar events={list} today={today} month={month} selected={day} onMonthChange={setMonth} onSelect={selectDay} />
                 </div>
               </div>
