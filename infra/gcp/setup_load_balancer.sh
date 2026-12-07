@@ -224,7 +224,7 @@ step_service() {
     --cpu=2 --memory=2Gi --concurrency=10 --timeout=300 \
     --min-instances="${MIN_INSTANCES}" --max-instances=5 \
     --add-cloudsql-instances="${SQL_CONN}" \
-    --set-env-vars="^@^${_common_env//,/@}@RUN_MIGRATIONS=false@TRUSTED_PROXY_COUNT=1@ALLOWED_ORIGINS=${ALLOWED_ORIGINS}${_model_env//,/@}" \
+    --set-env-vars="^@^${_common_env//,/@}@RUN_MIGRATIONS=false@TRUSTED_PROXY_COUNT=1@UVICORN_WORKERS=2@ALLOWED_ORIGINS=${ALLOWED_ORIGINS}${_model_env//,/@}" \
     --set-secrets="${_common_secrets}" \
     ${_model_flags[@]+"${_model_flags[@]}"} \
     --startup-probe=httpGet.path=/health,initialDelaySeconds=5,periodSeconds=5,failureThreshold=12 \

@@ -2,9 +2,10 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import noload
+from sqlalchemy.orm import make_transient_to_detached, noload
 from starlette.concurrency import run_in_threadpool
 
+from app.core import user_cache
 from app.core.firebase import verify_id_token
 from app.database import get_db
 from app.models.user import User
@@ -30,12 +31,26 @@ async def get_current_user(
 
     firebase_uid: str = decoded["uid"]
 
-    # noload: User.documents is lazy="selectin", which would load every one of
-    # the user's documents on every authenticated request. Nothing reads it here.
-    result = await db.execute(
-        select(User).options(noload(User.documents)).where(User.firebase_uid == firebase_uid)
-    )
-    user: User | None = result.scalar_one_or_none()
+    # Account endpoints (/me) always read the row, so a user sees their own
+    # profile changes at once even when another process holds a cached copy.
+    fresh = request.url.path.rstrip("/").endswith("/me")
+    cached = None if fresh else user_cache.get(firebase_uid)
+
+    user: User | None
+    if cached is not None:
+        # Attach a copy to this request's session without a query, so the
+        # handler can use and change it like a loaded row.
+        user = User(**cached)
+        make_transient_to_detached(user)
+        user = await db.merge(user, load=False)
+    else:
+        # noload: never load the user's documents here; nothing reads them.
+        result = await db.execute(
+            select(User).options(noload(User.documents)).where(User.firebase_uid == firebase_uid)
+        )
+        user = result.scalar_one_or_none()
+        if user is not None:
+            user_cache.put(user)
 
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User profile not found.")

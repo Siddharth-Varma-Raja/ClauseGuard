@@ -1,0 +1,5 @@
+# Login tokens for the test accounts: never commit.
+tokens.json
+# Results from test runs.
+reports/
+.venv/

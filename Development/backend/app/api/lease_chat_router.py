@@ -25,6 +25,24 @@ router = APIRouter()
 
 MODEL_NAMES = ["gemini-3.8-flash", "gemini-3.5-flash"]  # first choice, then a backup
 TIMEOUT_SECONDS = 12  # per model; a stuck call becomes the fallback answer
+# Gemini "thinks" before it answers, and on a broad question that took longer than the answer
+# itself (over 1,000 thinking tokens, 12 s or more). The answer only explains saved results, so
+# little thinking is needed: low for the first model, none for the backup.
+THINKING = {
+    "gemini-3.8-flash": types.ThinkingConfig(thinking_level="low"),
+    "gemini-3.5-flash": types.ThinkingConfig(thinking_budget=0),
+}
+# A safety limit only: the instruction asks for under 200 words (about 300 tokens).
+MAX_OUTPUT_TOKENS = 1024
+
+
+def _config(model: str, system_instruction: str) -> types.GenerateContentConfig:
+    return types.GenerateContentConfig(
+        system_instruction=system_instruction,
+        temperature=0.2,
+        max_output_tokens=MAX_OUTPUT_TOKENS,
+        thinking_config=THINKING.get(model),
+    )
 
 
 async def _ask_gemini(system_instruction: str, turns: list[tuple[str, str]]) -> str:
@@ -33,12 +51,14 @@ async def _ask_gemini(system_instruction: str, turns: list[tuple[str, str]]) -> 
     last_error: Exception | None = None
     for model in MODEL_NAMES:
         try:
+            # The async client, not a worker thread: the timeout then covers only
+            # Gemini's answer (not a wait for a free thread, which uploads also
+            # use), and on timeout the call is cancelled rather than left running.
             response = await asyncio.wait_for(
-                asyncio.to_thread(
-                    client.models.generate_content,
+                client.aio.models.generate_content(
                     model=model,
                     contents=contents,
-                    config=types.GenerateContentConfig(system_instruction=system_instruction, temperature=0.2),
+                    config=_config(model, system_instruction),
                 ),
                 timeout=TIMEOUT_SECONDS,
             )
