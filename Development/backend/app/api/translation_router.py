@@ -336,6 +336,7 @@ async def get_analysis(
                     correction=(
                         CorrectionOut(
                             id=corrections[c.id].id, topic=corrections[c.id].user_topic,
+                            suggested_risk=corrections[c.id].suggested_risk,
                             note=corrections[c.id].note, status=corrections[c.id].status,
                             created_at=corrections[c.id].created_at.isoformat(),
                         ) if c.id in corrections else None

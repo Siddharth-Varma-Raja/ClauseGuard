@@ -53,7 +53,8 @@ def execute(engine, run_id: str, labelled_path: str, model_root: str) -> None:
             to_version = run.to_version
             approved = [{"lease_id": "FB", "idx": i, "text": c.clause_text, "category": c.user_topic}
                         for i, c in enumerate(db.execute(select(TopicCorrection).where(
-                            TopicCorrection.status == CorrectionStatus.APPROVED.value)
+                            TopicCorrection.status == CorrectionStatus.APPROVED.value,
+                            TopicCorrection.user_topic.is_not(None))      # a suggested risk alone does not train the topic model
                             .order_by(TopicCorrection.created_at)).scalars())]
         ctx = train_run.prepare(labelled_path, approved)
         _set(engine, run_id, corrections_added=len(ctx["extra"]), leases_total=ctx["leases"], leases_tested=0)
@@ -77,7 +78,8 @@ def execute(engine, run_id: str, labelled_path: str, model_root: str) -> None:
                 corrections_added=len(ctx["extra"]), created_at=_now(),
             ))
             db.execute(update(TopicCorrection).where(
-                TopicCorrection.status == CorrectionStatus.APPROVED.value, TopicCorrection.used_in_version.is_(None)
+                TopicCorrection.status == CorrectionStatus.APPROVED.value, TopicCorrection.used_in_version.is_(None),
+                TopicCorrection.user_topic.is_not(None),
             ).values(used_in_version=to_version))
             db.execute(update(TrainingRun).where(TrainingRun.id == run_id).values(
                 status="succeeded", step="comparing", old_score=old_score, new_score=new_score,

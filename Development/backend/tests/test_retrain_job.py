@@ -142,3 +142,17 @@ def test_with_a_gs_root_the_model_is_uploaded_with_if_generation_match_zero(env,
         db.commit()
     retrain_job.run_next(env.engine, env.labelled, "gs://my-models/models")
     assert run_row(env, run2).status == "failed" and len(uploads) == 1
+
+
+def test_the_job_ignores_corrections_that_only_suggest_a_risk(env):
+    with Session(env.engine) as db:
+        db.add(TopicCorrection(user_id="u", clause_text="Risk only.", model_topic="other", user_topic=None,
+                               suggested_risk="high", status="approved"))
+        db.commit()
+    add_correction(env, "Money held as security.", "deposit")
+    run_id = queue(env)
+    retrain_job.run_next(env.engine, env.labelled, str(env.root))
+    assert run_row(env, run_id).status == "succeeded" and run_row(env, run_id).corrections_added == 1
+    with Session(env.engine) as db:
+        rows = {c.clause_text: c.used_in_version for c in db.execute(select(TopicCorrection)).scalars()}
+    assert rows["Money held as security."] == "v3" and rows["Risk only."] is None

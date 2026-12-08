@@ -1,7 +1,7 @@
 """
 Admin: review tenant topic corrections and retrain the clause classifier
 =======================================================================
-GET   /api/admin/corrections?status=pending      corrections waiting for a decision
+GET   /api/admin/corrections?status=pending      corrections waiting for a decision (topic and/or suggested risk)
 PATCH /api/admin/corrections/{id}                approve, reject, or undo (status "pending")
 GET   /api/admin/model                           the current model
 GET   /api/admin/model/versions                  every saved version
@@ -20,10 +20,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_admin
 from app.database import get_db
+from app.api.feedback_router import model_risk_of
 from app.models.retrain import TrainingRun
+from app.models.review import ClauseReview
 from app.models.topic_correction import TopicCorrection
 from app.models.user import User
-from app.schemas.translation import CamelBaseModel
+from app.schemas.translation import CamelBaseModel, RiskChoice
 from app.services.analysis import retrain_service as rs
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
@@ -32,8 +34,10 @@ router = APIRouter(prefix="/admin", tags=["Admin"])
 class ReviewCorrectionOut(CamelBaseModel):
     id: str
     clause_text: str
-    model_topic: str
-    user_topic: str
+    model_topic: str | None = None
+    user_topic: str | None = None           # None when the tenant only suggested a different risk level
+    model_risk: RiskChoice | None = None    # the clause's current level; None if the clause is gone
+    suggested_risk: RiskChoice | None = None
     note: str | None = None
     status: Literal["pending", "approved", "rejected"]
     created_at: str
@@ -75,9 +79,10 @@ class RetrainRunOut(CamelBaseModel):
     error: str | None = None
 
 
-def _correction(c: TopicCorrection) -> ReviewCorrectionOut:
+def _correction(c: TopicCorrection, model_risk: str | None) -> ReviewCorrectionOut:
     return ReviewCorrectionOut(
         id=c.id, clause_text=c.clause_text, model_topic=c.model_topic, user_topic=c.user_topic,
+        model_risk=model_risk, suggested_risk=c.suggested_risk,
         note=c.note, status=c.status, created_at=c.created_at.isoformat(),
     )
 
@@ -101,10 +106,13 @@ async def list_corrections(
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> list[ReviewCorrectionOut]:
-    q = select(TopicCorrection).order_by(TopicCorrection.created_at)
+    q = (select(TopicCorrection, ClauseReview.risk_level)
+         .outerjoin(ClauseReview, ClauseReview.id == TopicCorrection.clause_review_id)
+         .order_by(TopicCorrection.created_at))
     if status_filter:
         q = q.where(TopicCorrection.status == status_filter)
-    return [_correction(c) for c in (await db.execute(q)).scalars()]
+    return [_correction(c, model_risk_of(level) if level is not None else None)
+            for c, level in (await db.execute(q)).all()]
 
 
 @router.patch("/corrections/{correction_id}", response_model=ReviewCorrectionOut)
@@ -121,7 +129,8 @@ async def decide_correction(
         raise HTTPException(status.HTTP_409_CONFLICT, detail=f"This correction is already part of {c.used_in_version}, so it can no longer be changed.")
     c.status = body.status
     await db.commit()
-    return _correction(c)
+    clause = await db.get(ClauseReview, c.clause_review_id) if c.clause_review_id else None
+    return _correction(c, model_risk_of(clause.risk_level) if clause else None)
 
 
 # ── model ───────────────────────────────────────────────────────────────────
