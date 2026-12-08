@@ -5,7 +5,8 @@ import { Check, CircleCheck, CircleX, Inbox, LoaderCircle, X } from "lucide-reac
 import Pager from "@/components/timeline/Pager";
 import type { CorrectionStatus, ReviewCorrection } from "@/lib/notice-types";
 import { topicLabel, useTopics, type Topic } from "@/lib/topics";
-import { TopicChip, day } from "./shared";
+import { riskTag } from "@/lib/risk";
+import { RiskChip, TopicChip, day } from "./shared";
 
 const PAGE_SIZE = 8;
 
@@ -45,7 +46,7 @@ function Decision({ row, busy, topics, onDecide }: { row: ReviewCorrection; busy
       <button
         type="button"
         onClick={() => onDecide(row, "approved")}
-        aria-label={`Approve: ${topicLabel(row.userTopic, topics)}`}
+        aria-label={`Approve: ${said(row, topics)}`}
         className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-ok-solid px-3.5 text-sm font-semibold text-white hover:bg-ok focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ok"
       >
         <Check size={15} aria-hidden />
@@ -54,12 +55,35 @@ function Decision({ row, busy, topics, onDecide }: { row: ReviewCorrection; busy
       <button
         type="button"
         onClick={() => onDecide(row, "rejected")}
-        aria-label={`Reject: ${topicLabel(row.userTopic, topics)}`}
+        aria-label={`Reject: ${said(row, topics)}`}
         className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-bad-line bg-white px-3.5 text-sm font-semibold text-bad hover:bg-bad-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bad"
       >
         <X size={15} aria-hidden />
         Reject
       </button>
+    </span>
+  );
+}
+
+function said(row: ReviewCorrection, topics: Topic[]) {
+  const parts = [row.userTopic && topicLabel(row.userTopic, topics), riskTag(row.suggestedRisk)];
+  return parts.filter(Boolean).join(", ");
+}
+
+function ModelSaid({ row, topics }: { row: ReviewCorrection; topics: Topic[] }) {
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      <TopicChip label={topicLabel(row.modelTopic, topics)} />
+      {row.suggestedRisk && row.modelRisk && <RiskChip value={row.modelRisk} />}
+    </span>
+  );
+}
+
+function TenantSaid({ row, topics }: { row: ReviewCorrection; topics: Topic[] }) {
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {row.userTopic ? <TopicChip label={topicLabel(row.userTopic, topics)} strong /> : <span className="self-center text-[13px] text-mute">Same topic</span>}
+      {row.suggestedRisk && <RiskChip value={row.suggestedRisk} />}
     </span>
   );
 }
@@ -135,10 +159,10 @@ export default function ReviewQueue({
                       <Meta row={row} />
                     </td>
                     <td className="px-2 py-3.5">
-                      <TopicChip label={topicLabel(row.modelTopic, topics)} />
+                      <ModelSaid row={row} topics={topics} />
                     </td>
                     <td className="px-2 py-3.5">
-                      <TopicChip label={topicLabel(row.userTopic, topics)} strong />
+                      <TenantSaid row={row} topics={topics} />
                     </td>
                     <td className="px-2 py-3.5">
                       <Decision row={row} busy={busy.includes(row.id)} topics={topics} onDecide={onDecide} />
@@ -160,10 +184,10 @@ export default function ReviewQueue({
                 <p className="text-[15px] text-ink">{row.clauseText}</p>
                 <Meta row={row} />
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-mute">
-                  <TopicChip label={topicLabel(row.modelTopic, topics)} />
+                  <ModelSaid row={row} topics={topics} />
                   <span aria-hidden>→</span>
                   <span className="sr-only">tenant suggested</span>
-                  <TopicChip label={topicLabel(row.userTopic, topics)} strong />
+                  <TenantSaid row={row} topics={topics} />
                 </div>
                 <div className="mt-3">
                   <Decision row={row} busy={busy.includes(row.id)} topics={topics} onDecide={onDecide} />
