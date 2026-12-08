@@ -557,3 +557,10 @@ body {
     border: 0;
   }
 }
+
+.tour-focus {
+  outline: 3px solid #2bb3a3 !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 9px rgb(43 179 163 / 0.22) !important;
+  transition: outline-color 0.3s, box-shadow 0.3s;
+}

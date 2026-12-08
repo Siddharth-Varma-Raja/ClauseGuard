@@ -179,7 +179,7 @@ export default function LeaseReport({ analysis }: { analysis: Analysis }) {
 
   return (
     <div className="mx-auto max-w-[1240px]">
-      <PageTour key={tab} tourId={`report-${tab}`} steps={REPORT_TOURS[tab]} />
+      <PageTour key={`tour-${tab}`} tourId={`report-${tab}`} steps={REPORT_TOURS[tab]} />
 
       <style>{`@media print { header { display: none !important; } body { background: white; } }`}</style>
 
