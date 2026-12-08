@@ -318,7 +318,7 @@ export default function MobileLanding({ faqs, typedHeading }: { faqs: Faq[]; typ
 
     return (
         <div className="md:hidden">
-            <section data-tour="hero" className="relative overflow-hidden rounded-b-[2.5rem] bg-[radial-gradient(120%_120%_at_100%_100%,#1d6b73_0%,#0a3b43_55%,#082d33_100%)] px-4 pb-12 pt-8 text-white">
+            <section data-tour="hero" className="relative overflow-clip rounded-b-[2.5rem] bg-[radial-gradient(120%_120%_at_100%_100%,#1d6b73_0%,#0a3b43_55%,#082d33_100%)] px-4 pb-12 pt-8 text-white">
                 <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.09)_1px,transparent_1px)] bg-size-[22px_22px] mask-[linear-gradient(to_bottom,black,transparent_70%)]" />
                 <span className="pointer-events-none absolute -right-28 -top-28 size-80 rounded-full bg-[radial-gradient(circle,rgb(6_38_43/0.7),transparent_65%)] animate-drift" />
                 <span className="pointer-events-none absolute -left-36 top-[38%] size-96 rounded-full bg-[radial-gradient(circle,rgb(29_107_115/0.55),transparent_65%)] animate-drift [animation-delay:-4s]" />

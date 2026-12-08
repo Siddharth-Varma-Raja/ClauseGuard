@@ -87,9 +87,12 @@ export default function GuidedTour({ tourId, steps: allSteps, onClose }: { tourI
   }
 
   useEffect(() => {
+    const startY = window.scrollY;
     document.body.style.paddingBottom = "50vh";
     return () => {
       document.body.style.paddingBottom = "";
+      const smooth = window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+      window.scrollTo({ top: startY, behavior: smooth ? "smooth" : "auto" });
     };
   }, []);
 
