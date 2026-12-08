@@ -605,3 +605,37 @@ body {
     display: none;
   }
 }
+
+@keyframes typing {
+
+  0%,
+  60%,
+  100% {
+    transform: scale(.6);
+    opacity: .35
+  }
+
+  30% {
+    transform: scale(1.15) translateY(-3px);
+    opacity: 1
+  }
+}
+
+.typing-dot {
+  animation: typing 1.2s ease-in-out infinite
+}
+
+.typing-dot:nth-child(3) {
+  animation-delay: .2s
+}
+
+.typing-dot:nth-child(4) {
+  animation-delay: .4s
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot {
+    animation: none;
+    opacity: .6
+  }
+}

@@ -1,18 +1,57 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, FileText, Loader2, MessageCircleQuestion, Send, X } from "lucide-react";
+import Image from "next/image";
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  FileText,
+  MessageCircleQuestion,
+  MessagesSquare,
+  PenLine,
+  PiggyBank,
+  RotateCcw,
+  Scale,
+  Send,
+  ShieldAlert,
+  ShieldCheck,
+  Signature,
+  X,
+} from "lucide-react";
 import { askAboutClause, askAboutLease, errorMessage } from "@/lib/api";
 import type { ChatMessage, Clause } from "@/lib/notice-types";
 import { STATUS } from "@/lib/status";
 import { cn } from "@/lib/cn";
-import Tooltip from "../ui/Tooltip";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 type Message = ChatMessage & { clause?: Pick<Clause, "id" | "number" | "title"> };
 
-const CLAUSE_SUGGESTIONS = ["Is this clause legal in Ireland?", "What should I ask my landlord to change?", "What happens if I sign it as it is?"];
-const GENERAL_SUGGESTIONS = ["Which clauses should I worry about most?", "Is my deposit within the legal limit?", "What should I ask my landlord before signing?"];
+const CLAUSE_SUGGESTIONS = [
+  { text: "Is this clause legal in Ireland?", Icon: Scale },
+  { text: "What should I ask my landlord to change?", Icon: PenLine },
+  { text: "What happens if I sign it as it is?", Icon: Signature },
+];
+const GENERAL_SUGGESTIONS = [
+  { text: "Which clauses should I worry about most?", Icon: ShieldAlert },
+  { text: "Is my deposit within the legal limit?", Icon: PiggyBank },
+  { text: "What should I ask my landlord before signing?", Icon: MessagesSquare },
+];
 const MAX_QUESTION_LENGTH = 1000;
+
+function BotAvatar({ big = false }: { big?: boolean }) {
+  return (
+    <span
+      className={cn(
+        "grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand to-brand-dark shadow-sm",
+        big ? "size-16" : "size-8",
+      )}
+      aria-hidden
+    >
+      <Image src="/logo-light.svg" alt="" width={big ? 34 : 18} height={big ? 19 : 10} loading="eager" />
+    </span>
+  );
+}
 
 export default function AskClauseGuard({
   analysisId,
@@ -21,6 +60,7 @@ export default function AskClauseGuard({
   onOpenChange,
   onClearReference,
   hideButtonOnMobile = false,
+  hideButtonOnDesktop = false,
 }: {
   analysisId: string;
   open: boolean;
@@ -28,20 +68,24 @@ export default function AskClauseGuard({
   onOpenChange: (open: boolean) => void;
   onClearReference: () => void;
   hideButtonOnMobile?: boolean;
+  hideButtonOnDesktop?: boolean;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(-1);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const { user } = useAuth();
+  const firstName = user?.displayName?.trim().split(" ")[0];
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
   }, [open, reference?.id]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (messages.length > 0) bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, sending]);
 
   useEffect(() => {
@@ -77,57 +121,110 @@ export default function AskClauseGuard({
     }
   }
 
+  async function copy(text: string, index: number) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(index);
+      setTimeout(() => setCopied(-1), 1500);
+    } catch {
+      setCopied(-1);
+    }
+  }
+
+  function newChat() {
+    setMessages([]);
+    setError("");
+    inputRef.current?.focus();
+  }
+
   const suggestions = reference ? CLAUSE_SUGGESTIONS : GENERAL_SUGGESTIONS;
 
   return (
     <>
+      <div
+        onClick={() => onOpenChange(false)}
+        aria-hidden
+        className={cn(
+          "fixed inset-0 z-[60] bg-brand-dark/40 backdrop-blur-[2px] transition-opacity duration-300 sm:hidden",
+          open ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+      />
+
       <section
         role="dialog"
         aria-label="Ask ClauseGuard"
         aria-hidden={!open}
+        inert={!open}
         className={cn(
-          "fixed inset-x-3 bottom-24 z-50 flex h-[min(600px,calc(100vh-8rem))] origin-bottom-right flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-2xl transition-all duration-300 ease-out motion-reduce:transition-none sm:inset-x-auto sm:right-6 sm:w-[400px]",
-          open ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-4 scale-95 opacity-0",
+          "fixed inset-x-0 bottom-0 z-[70] flex h-[88dvh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl ring-1 ring-brand-dark/10 transition-all duration-300 ease-out motion-reduce:transition-none sm:inset-x-auto sm:bottom-24 sm:right-6 sm:h-[min(600px,calc(100vh-8rem))] sm:w-[420px] sm:origin-bottom-right sm:rounded-3xl",
+          open
+            ? "translate-y-0 opacity-100 sm:scale-100"
+            : "pointer-events-none max-sm:translate-y-full sm:translate-y-4 sm:scale-95 sm:opacity-0",
         )}
       >
-        <header className="flex items-center justify-between gap-3 bg-brand-dark px-5 py-4 text-white">
-          <div className="flex items-center gap-2.5">
-            <span className="grid size-9 place-items-center rounded-full bg-white/15">
-              <MessageCircleQuestion size={19} aria-hidden />
-            </span>
-            <div>
-              <h2 className="font-display text-lg font-semibold leading-tight">Ask ClauseGuard</h2>
-              <p className="text-xs text-white/70">Questions about your lease</p>
+        <header className="relative overflow-hidden bg-gradient-to-br from-brand-dark via-brand-dark to-brand px-5 pb-4 pt-3 text-white sm:pt-4">
+          <span className="pointer-events-none absolute -right-10 -top-16 size-44 rounded-full bg-white/[0.06]" aria-hidden />
+          <span className="pointer-events-none absolute -right-2 top-10 size-20 rounded-full bg-white/[0.05]" aria-hidden />
+          <span className="mx-auto mb-3 block h-1 w-10 rounded-full bg-white/30 sm:hidden" aria-hidden />
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 ring-1 ring-white/20">
+                <Image src="/logo-light.svg" alt="" width={22} height={12} loading="eager" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="font-display text-lg font-semibold leading-tight">Ask ClauseGuard</h2>
+                <p className="truncate text-xs text-white/75">Answers from your lease, in plain English</p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={newChat}
+                  aria-label="Start a new chat"
+                  title="New chat"
+                  className="grid size-9 cursor-pointer place-items-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white max-sm:size-11"
+                >
+                  <RotateCcw size={17} />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                aria-label="Collapse chat"
+                title="Collapse"
+                className="grid size-9 cursor-pointer place-items-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white max-sm:size-11"
+              >
+                <ChevronDown size={20} />
+              </button>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            aria-label="Collapse chat"
-            title="Collapse"
-            className="grid size-9 max-sm:size-11 cursor-pointer place-items-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-          >
-            <ChevronDown size={20} />
-          </button>
         </header>
 
-        <div className="flex-1 space-y-4 overflow-auto p-4">
+        <div className="flex-1 space-y-5 overflow-auto bg-gradient-to-b from-brand-soft/50 to-white to-40% p-4">
           {messages.length === 0 && (
-            <div>
-              <p className="text-sm text-mute">
-                {reference
-                  ? "Ask anything about the referenced clause. Try one of these:"
-                  : "Ask anything about your lease. Try one of these:"}
-              </p>
-              <ul className="mt-3 space-y-2">
-                {suggestions.map((s) => (
-                  <li key={s}>
+            <div className="flex flex-col items-center pt-4 text-center">
+              <div className="stagger flex flex-col items-center">
+                <BotAvatar big />
+                <h3 className="mt-4 font-display text-2xl font-semibold text-brand-dark">Hi {firstName || "there"}!</h3>
+                <p className="mt-1 max-w-[32ch] text-sm text-mute">
+                  {reference
+                    ? `What would you like to know about clause ${reference.number}? Ask me anything, or start with one of these.`
+                    : "What would you like to know about your lease? Ask me anything, or start with one of these."}
+                </p>
+              </div>
+              <ul className="stagger mt-5 w-full space-y-2 text-left [--delay:250ms]">
+                {suggestions.map(({ text, Icon }) => (
+                  <li key={text}>
                     <button
                       type="button"
-                      onClick={() => ask(s)}
-                      className="w-full cursor-pointer rounded-xl border border-line px-3 py-2 text-left max-sm:min-h-11 text-sm text-brand-dark transition-colors hover:border-brand hover:bg-brand-soft"
+                      onClick={() => ask(text)}
+                      className="group flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl border border-line bg-white p-2.5 text-left text-sm font-medium text-brand-dark shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md"
                     >
-                      {s}
+                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand transition-colors group-hover:bg-brand group-hover:text-white">
+                        <Icon size={17} aria-hidden />
+                      </span>
+                      {text}
                     </button>
                   </li>
                 ))}
@@ -135,29 +232,49 @@ export default function AskClauseGuard({
             </div>
           )}
 
-          {messages.map((m, i) => (
-            <div key={i} className={cn("flex flex-col", m.role === "user" ? "items-end" : "items-start")}>
-              {m.clause && (
-                <span className="mb-1 inline-flex max-w-[85%] items-center gap-1 truncate rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-dark">
-                  <FileText size={11} aria-hidden />
-                  Clause {m.clause.number} · {m.clause.title}
-                </span>
-              )}
-              <p
-                className={cn(
-                  "max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
-                  m.role === "user" ? "rounded-br-md bg-brand text-white" : "rounded-bl-md bg-surface text-ink",
+          {messages.map((m, i) =>
+            m.role === "user" ? (
+              <div key={i} className="flex animate-fade-up flex-col items-end">
+                {m.clause && (
+                  <span className="mb-1.5 inline-flex max-w-[85%] items-center gap-1 truncate rounded-full bg-brand-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-dark">
+                    <FileText size={11} aria-hidden />
+                    Clause {m.clause.number} · {m.clause.title}
+                  </span>
                 )}
-              >
-                {m.text}
-              </p>
-            </div>
-          ))}
+                <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-gradient-to-br from-brand to-brand-dark px-4 py-2.5 text-sm leading-relaxed text-white shadow-sm">
+                  {m.text}
+                </p>
+              </div>
+            ) : (
+              <div key={i} className="flex animate-fade-up items-start gap-2.5">
+                <BotAvatar />
+                <div className="min-w-0 max-w-[85%]">
+                  <p className="whitespace-pre-wrap rounded-2xl rounded-tl-md border border-line bg-white px-4 py-3 text-sm leading-relaxed text-ink shadow-sm">
+                    {m.text}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => copy(m.text, i)}
+                    className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-1 text-xs text-mute transition-colors hover:bg-surface hover:text-ink max-sm:min-h-11"
+                  >
+                    {copied === i ? <Check size={13} className="animate-pop-in text-brand" /> : <Copy size={13} aria-hidden />}
+                    {copied === i ? "Copied" : "Copy"}
+                  </button>
+                </div>
+              </div>
+            ),
+          )}
 
           {sending && (
-            <p role="status" className="flex items-center gap-2 text-sm text-mute">
-              <Loader2 size={16} className="animate-spin" aria-hidden /> Thinking…
-            </p>
+            <div className="flex animate-fade-in items-start gap-2.5">
+              <BotAvatar />
+              <p role="status" className="flex items-center gap-1 rounded-2xl rounded-tl-md border border-line bg-white px-4 py-3.5 shadow-sm">
+                <span className="sr-only">Thinking…</span>
+                <span className="typing-dot size-2 rounded-full bg-brand" aria-hidden />
+                <span className="typing-dot size-2 rounded-full bg-brand [animation-delay:0.15s]" aria-hidden />
+                <span className="typing-dot size-2 rounded-full bg-brand [animation-delay:0.3s]" aria-hidden />
+              </p>
+            </div>
           )}
           <div ref={bottomRef} />
         </div>
@@ -167,20 +284,20 @@ export default function AskClauseGuard({
             e.preventDefault();
             ask(question);
           }}
-          className="border-t border-line p-3"
+          className="border-t border-line bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
           {error && (
-            <p role="alert" className="mb-2 rounded-xl border border-bad-line bg-bad-bg p-2.5 text-sm text-bad">
+            <p role="alert" className="mb-2 animate-fade-in rounded-xl border border-bad-line bg-bad-bg p-2.5 text-sm text-bad">
               {error}
             </p>
           )}
 
-          <div className="rounded-2xl border border-line bg-white transition-colors focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
+          <div className="rounded-3xl border border-line bg-surface transition-all focus-within:border-brand focus-within:bg-white focus-within:shadow-[0_0_0_4px_rgb(14_85_96/0.12)]">
             {reference && (
               <div className="px-2.5 pt-2.5">
                 <span
                   key={reference.id}
-                  className="inline-flex max-w-full animate-pop-in items-center gap-1.5 rounded-xl border border-line bg-surface py-1 pl-2 pr-1 text-xs"
+                  className="inline-flex max-w-full animate-pop-in items-center gap-1.5 rounded-xl border border-line bg-white py-1 pl-2 pr-1 text-xs shadow-sm"
                 >
                   <span className={cn("size-2 shrink-0 rounded-full", STATUS[reference.status].solid)} aria-hidden />
                   <FileText size={13} className="shrink-0 text-brand" aria-hidden />
@@ -193,21 +310,21 @@ export default function AskClauseGuard({
                     onClick={onClearReference}
                     aria-label={`Remove clause ${reference.number} and ask in general`}
                     title="Remove (ask in general)"
-                    className="grid size-5 shrink-0 cursor-pointer place-items-center rounded-full text-mute transition-colors hover:bg-line hover:text-ink"
+                    className="grid size-5 shrink-0 cursor-pointer place-items-center rounded-full text-mute transition-colors hover:bg-line hover:text-ink max-sm:-my-3 max-sm:size-11"
                   >
                     <X size={12} />
                   </button>
                 </span>
               </div>
             )}
-            <div className="flex items-end gap-2 p-1.5 pl-3">
+            <div className="flex items-end gap-2 p-1.5 pl-4">
               <label htmlFor="ask-clauseguard-question" className="sr-only">
                 Your question
               </label>
               <textarea
                 id="ask-clauseguard-question"
                 ref={inputRef}
-                rows={2}
+                rows={1}
                 value={question}
                 maxLength={MAX_QUESTION_LENGTH}
                 onChange={(e) => setQuestion(e.target.value)}
@@ -218,20 +335,28 @@ export default function AskClauseGuard({
                   }
                 }}
                 placeholder={reference ? `Ask about clause ${reference.number}…` : "Ask about your lease…"}
-                className="min-h-10 flex-1 resize-none bg-transparent py-1.5 text-sm"
+                className="field-sizing-content max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2.5 text-sm"
                 style={{ outline: "none" }}
               />
               <button
                 type="submit"
                 disabled={sending || !question.trim()}
                 aria-label="Send question"
-                className="grid size-10 shrink-0 max-sm:size-11 cursor-pointer place-items-center rounded-full bg-brand text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40"
+                className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-gradient-to-br from-brand to-brand-dark text-white shadow-md transition-all hover:scale-105 disabled:cursor-not-allowed disabled:from-line disabled:to-line disabled:text-mute disabled:shadow-none disabled:hover:scale-100 max-sm:size-11"
               >
-                <Send size={17} />
+                <Send size={17} className="-translate-x-px translate-y-px" />
               </button>
             </div>
           </div>
-          <p className="mt-2 text-center text-[11px] text-mute">AI answers are general information, not legal advice.</p>
+          <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-mute">
+            <ShieldCheck size={12} aria-hidden />
+            AI answers are general information, not legal advice.
+            {question.length > MAX_QUESTION_LENGTH - 200 && (
+              <span className="font-semibold text-ink">
+                {question.length}/{MAX_QUESTION_LENGTH}
+              </span>
+            )}
+          </p>
         </form>
       </section>
 
@@ -241,7 +366,11 @@ export default function AskClauseGuard({
         aria-expanded={open}
         aria-label={open ? "Collapse Ask ClauseGuard" : "Open Ask ClauseGuard"}
         data-tour="ask-clauseguard"
-        className={cn("fixed bottom-6 right-6 z-50 grid size-14 cursor-pointer place-items-center rounded-full bg-brand-dark text-white shadow-xl transition-all duration-300 hover:scale-105 hover:bg-brand", hideButtonOnMobile && "max-md:hidden")}
+        className={cn(
+          "fixed bottom-6 right-6 z-50 grid size-14 cursor-pointer place-items-center rounded-full bg-gradient-to-br from-brand to-brand-dark text-white shadow-xl ring-4 ring-white transition-all duration-300 hover:scale-105",
+          hideButtonOnMobile && "max-md:hidden",
+          hideButtonOnDesktop && "lg:hidden",
+        )}
       >
         <span key={open ? "open" : "closed"} className="animate-pop-in">
           {open ? <ChevronDown size={24} /> : <MessageCircleQuestion size={24} />}
