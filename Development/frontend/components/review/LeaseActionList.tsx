@@ -440,7 +440,7 @@ export default function LeaseActionList({
   }
 
   return (
-    <section aria-labelledby="lease-actions-title" className="print-target sm:rounded-3xl sm:border sm:border-line sm:bg-white sm:p-6 sm:shadow-soft">
+    <section aria-labelledby="lease-actions-title" data-tour="lease-actions" className="print-target sm:rounded-3xl sm:border sm:border-line sm:bg-white sm:p-6 sm:shadow-soft">
       <div className={cn("flex items-start justify-between gap-3 max-sm:px-1 sm:flex-wrap", !showHeader && "sr-only")}>
         <div className="min-w-0">
           <h2 id="lease-actions-title" className="font-display text-xl font-semibold text-brand-dark sm:text-2xl">
