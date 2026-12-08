@@ -4,6 +4,29 @@ export type TourStep = {
   text: string;
 };
 
+const PHOTO_STEPS: TourStep[] = [
+  {
+    target: "photo-pages",
+    title: "Your pages",
+    text: "Each photo is one page. Use the arrows to put them in order, or the bin to remove one. Select a page to see it full size.",
+  },
+  {
+    target: "photo-preview",
+    title: "Check each photo",
+    text: "Select the preview to open it full size and zoom in. Make sure every word is clear.",
+  },
+  {
+    target: "photo-add",
+    title: "Add more pages",
+    text: "Take another photo, or add photos you already have.",
+  },
+  {
+    target: "photo-check",
+    title: "Check my lease",
+    text: "When the pages are in order, start the check. We join the photos into one file first.",
+  },
+];
+
 export const DASHBOARD_TOUR: TourStep[] = [
   {
     target: "spotlight",
@@ -38,6 +61,7 @@ export const NEW_USER_TOUR: TourStep[] = [
     title: "Start here",
     text: "Add your lease here. We check every clause against Irish tenancy law before you sign.",
   },
+  ...PHOTO_STEPS,
   {
     target: "features",
     title: "Everything else",
@@ -64,6 +88,7 @@ export const UPLOAD_TOUR: TourStep[] = [
     title: "Upload your lease",
     text: "Add a PDF or Word file here. Only have a paper copy? Choose Use photos and take a picture of each page.",
   },
+  ...PHOTO_STEPS,
   {
     target: "tour-button",
     title: "Replay the tour",
@@ -353,3 +378,27 @@ export const REPORT_TOURS: Record<string, TourStep[]> = {
     },
   ],
 };
+
+
+export const REVIEW_CHANGES_TOUR: TourStep[] = [
+  {
+    target: "changes-summary",
+    title: "What changed",
+    text: "How the high and medium risk counts moved between the two versions of your lease.",
+  },
+  {
+    target: "changes-email",
+    title: "Email what's left",
+    text: "Raise the issues that are still in the new version with your landlord.",
+  },
+  {
+    target: "changes-list",
+    title: "Changed clauses",
+    text: "Each clause that changed, with the old and new wording side by side.",
+  },
+  {
+    target: "changes-same",
+    title: "Everything else",
+    text: "How many clauses are word for word the same as before.",
+  },
+];

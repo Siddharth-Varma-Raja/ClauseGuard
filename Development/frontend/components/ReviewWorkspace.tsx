@@ -24,7 +24,7 @@ import { cn } from "@/lib/cn";
 import { errorMessage, getPreferences, setClauseReviewed } from "@/lib/api";
 import AskClauseGuard from "@/components/lease/AskClauseGuard";
 import PageTour from "@/components/PageTour";
-import { REVIEW_LEASE_TOUR, REVIEW_TOUR, SAMPLE_TOUR, REVIEW_ACTIONS_TOUR } from "@/lib/tours";
+import { REVIEW_LEASE_TOUR, REVIEW_TOUR, SAMPLE_TOUR, REVIEW_ACTIONS_TOUR, REVIEW_CHANGES_TOUR } from "@/lib/tours";
 import ReviewSummary from "@/components/review/ReviewSummary";
 import MobileSummary from "@/components/review/MobileSummary";
 import ClauseSheet from "@/components/review/ClauseSheet";
@@ -437,6 +437,8 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
           <PageTour key="lease" tourId="review-lease" steps={REVIEW_LEASE_TOUR} />
         ) : view === "actions" ? (
           <PageTour key="actions" tourId="review-actions" steps={REVIEW_ACTIONS_TOUR} />
+        ) : view === "changes" ? (
+          <PageTour key="changes" tourId="review-changes" steps={REVIEW_CHANGES_TOUR} />
         ) : null}
       </div>
 
