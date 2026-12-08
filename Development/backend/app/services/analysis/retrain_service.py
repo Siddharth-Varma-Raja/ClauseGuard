@@ -110,6 +110,7 @@ async def count_approved_unused(db: AsyncSession) -> int:
         select(func.count()).select_from(TopicCorrection).where(
             TopicCorrection.status == CorrectionStatus.APPROVED.value,
             TopicCorrection.used_in_version.is_(None),
+            TopicCorrection.user_topic.is_not(None),      # a suggested risk alone does not train the topic model
         )
     )).scalar_one()
 

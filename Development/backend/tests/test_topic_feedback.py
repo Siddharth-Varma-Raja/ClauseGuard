@@ -14,9 +14,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import noload
 
+from app.api import admin_router
 from app.api import feedback_router as fr
 from app.api import translation_router as tr
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_admin
 from app.core.rate_limit import limiter
 from app.database import Base, get_db
 from app.models.document import Document
@@ -56,6 +57,8 @@ def ctx(monkeypatch):
     app.state.limiter = limiter
     app.include_router(tr.router, prefix="/api")
     app.include_router(fr.router, prefix="/api")
+    app.include_router(admin_router.router, prefix="/api")
+    app.dependency_overrides[require_admin] = user_override        # the one test user acts as admin for the list
     app.dependency_overrides[get_db] = db_override
     app.dependency_overrides[get_current_user] = user_override
     app.dependency_overrides[tr.get_genai_client] = lambda: object()
@@ -154,3 +157,86 @@ def test_bad_requests(ctx):
                            json={"topic": "fees"}).status_code == 404                   # no such clause
     assert ctx.client.post(f"/api/analyses/other/clauses/{clause['id']}/topic-correction",
                            json={"topic": "fees"}).status_code == 404                   # wrong analysis
+
+
+# ── risk feedback: topic optional, suggestedRisk, modelRisk ──────────────────────────────────────────
+
+def url_of(aid, clause):
+    return f"/api/analyses/{aid}/clauses/{clause['id']}/topic-correction"
+
+
+def other_risk(status):
+    return "low" if status == "red" else "high"
+
+
+def test_a_risk_only_correction_is_accepted_and_has_no_topic(ctx):
+    aid = upload(ctx)["id"]
+    clause = first_clause(ctx, aid)
+    r = ctx.client.post(url_of(aid, clause), json={"suggestedRisk": other_risk(clause["status"]), "note": "Too harsh."})
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["topic"] is None and body["suggestedRisk"] == other_risk(clause["status"]) and body["status"] == "pending"
+    shown = first_clause(ctx, aid)["correction"]
+    assert shown["topic"] is None and shown["suggestedRisk"] == body["suggestedRisk"]
+
+
+def test_a_topic_and_a_risk_can_be_sent_together(ctx):
+    aid = upload(ctx)["id"]
+    clause = first_clause(ctx, aid)
+    new = "fees" if clause["topic"] != "fees" else "repairs"
+    risk = other_risk(clause["status"])
+    r = ctx.client.post(url_of(aid, clause), json={"topic": new, "suggestedRisk": risk})
+    assert r.status_code == 201 and r.json()["topic"] == new and r.json()["suggestedRisk"] == risk
+
+
+def test_sending_neither_a_topic_nor_a_risk_is_400(ctx):
+    aid = upload(ctx)["id"]
+    clause = first_clause(ctx, aid)
+    for body in ({}, {"note": "just a note"}, {"topic": None, "suggestedRisk": None}):
+        assert ctx.client.post(url_of(aid, clause), json=body).status_code == 400, body
+
+
+def test_all_four_risk_levels_are_accepted_and_others_are_422(ctx):
+    shown = {"red": "high", "amber": "medium", "green": "low", "grey": "info"}
+    aid = upload(ctx)["id"]
+    clause = first_clause(ctx, aid)
+    for bad in ("bogus", "red", "", "HIGH"):
+        assert ctx.client.post(url_of(aid, clause), json={"suggestedRisk": bad}).status_code == 422, bad
+    for level in ("high", "medium", "low", "info"):
+        new_aid = upload(ctx)["id"]                       # a fresh lease: one correction per clause
+        clauses = ctx.client.get(f"/api/analyses/{new_aid}").json()["clauses"]
+        target = next(c for c in clauses if shown[c["status"]] != level)
+        r = ctx.client.post(url_of(new_aid, target), json={"suggestedRisk": level})
+        assert r.status_code == 201 and r.json()["suggestedRisk"] == level and r.json()["topic"] is None, level
+
+
+def test_the_same_risk_as_we_gave_is_not_a_correction(ctx):
+    aid = upload(ctx)["id"]
+    clause = first_clause(ctx, aid)
+    shown_as = {"red": "high", "amber": "medium", "green": "low", "grey": "info"}[clause["status"]]
+    assert ctx.client.post(url_of(aid, clause), json={"suggestedRisk": shown_as}).status_code == 422
+    # ...but a new topic with the same risk is still a correction, and the risk part is dropped
+    new = "fees" if clause["topic"] != "fees" else "repairs"
+    r = ctx.client.post(url_of(aid, clause), json={"topic": new, "suggestedRisk": shown_as})
+    assert r.status_code == 201 and r.json()["topic"] == new and r.json()["suggestedRisk"] is None
+
+
+def test_a_second_correction_is_still_409_even_for_a_risk_only_one(ctx):
+    aid = upload(ctx)["id"]
+    clause = first_clause(ctx, aid)
+    assert ctx.client.post(url_of(aid, clause), json={"suggestedRisk": other_risk(clause["status"])}).status_code == 201
+    assert ctx.client.post(url_of(aid, clause), json={"topic": "waiver"}).status_code == 409
+
+
+def test_the_admin_list_shows_the_model_risk_next_to_the_suggested_one(ctx):
+    aid = upload(ctx)["id"]
+    clause = first_clause(ctx, aid)
+    shown_as = {"red": "high", "amber": "medium", "green": "low", "grey": "info"}[clause["status"]]
+    ctx.client.post(url_of(aid, clause), json={"suggestedRisk": other_risk(clause["status"]), "note": "n"})
+    rows = ctx.client.get("/api/admin/corrections?status=pending").json()
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["modelRisk"] == shown_as and row["suggestedRisk"] == other_risk(clause["status"])
+    assert row["userTopic"] is None and row["modelTopic"] == clause["topic"] and row["clauseText"] == clause["text"]
+    decided = ctx.client.patch(f"/api/admin/corrections/{row['id']}", json={"status": "approved"}).json()
+    assert decided["modelRisk"] == shown_as and decided["suggestedRisk"] == row["suggestedRisk"]
