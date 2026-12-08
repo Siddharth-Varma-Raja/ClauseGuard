@@ -87,6 +87,11 @@ export const HOME_TOUR: TourStep[] = [
     title: "How it works",
     text: "Three simple steps: upload, review, understand.",
   },
+  {
+    target: "faq",
+    title: "Questions answered",
+    text: "Is it legal advice? Who sees my lease? Open a question to read the answer.",
+  },
 ];
 
 export const REVIEW_TOUR: TourStep[] = [

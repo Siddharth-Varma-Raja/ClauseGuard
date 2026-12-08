@@ -113,12 +113,16 @@ export default function GuidedTour({
 
     function measure() {
       const rect = element!.getBoundingClientRect();
-      let height = tall ? Math.min(rect.height, window.innerHeight * 0.45) : rect.height;
+      const top = Math.max(rect.top, mobile ? topCover(element!) + PADDING : PADDING * 2);
+      const left = Math.max(rect.left, PADDING * 2);
+      const right = Math.min(rect.right, window.innerWidth - PADDING * 2);
+      let height = rect.bottom - top;
+      if (tall) height = Math.min(height, window.innerHeight * 0.45);
       if (mobile) {
-        const space = window.innerHeight - (cardRef.current?.offsetHeight ?? 260) - PADDING * 2 - rect.top;
-        height = Math.max(32, Math.min(rect.height, space));
+        const space = window.innerHeight - (cardRef.current?.offsetHeight ?? 260) - PADDING * 2 - top;
+        height = Math.max(32, Math.min(height, space));
       }
-      setBox({ top: rect.top, left: rect.left, width: rect.width, height });
+      setBox({ top, left, width: right - left, height });
     }
 
     const frame = requestAnimationFrame(measure);
@@ -153,11 +157,18 @@ export default function GuidedTour({
   const cardWidth = Math.min(360, window.innerWidth - 32);
   let cardStyle: React.CSSProperties = { left: "50%", top: "50%", transform: "translate(-50%, -50%)" };
   if (box) {
+    const cardHeight = cardRef.current?.offsetHeight ?? 220;
     const left = Math.min(Math.max(box.left, 16), window.innerWidth - cardWidth - 16);
-    const spaceBelow = window.innerHeight - (box.top + box.height);
-    if (spaceBelow > 250) cardStyle = { left, top: box.top + box.height + PADDING + GAP };
-    else if (box.top > 250) cardStyle = { left, bottom: window.innerHeight - box.top + PADDING + GAP };
-    else cardStyle = { left, bottom: 16 };
+    const top = Math.min(Math.max(box.top, 16), window.innerHeight - cardHeight - 16);
+    const below = box.top + box.height + PADDING + GAP;
+    const above = box.top - PADDING - GAP - cardHeight;
+    const right = box.left + box.width + PADDING + GAP;
+    const leftSide = box.left - PADDING - GAP - cardWidth;
+    if (below + cardHeight < window.innerHeight - 16) cardStyle = { left, top: below };
+    else if (above > 16) cardStyle = { left, top: above };
+    else if (right + cardWidth < window.innerWidth - 16) cardStyle = { left: right, top };
+    else if (leftSide > 16) cardStyle = { left: leftSide, top };
+    else cardStyle = { right: 16, bottom: 16 };
   }
 
   return (
