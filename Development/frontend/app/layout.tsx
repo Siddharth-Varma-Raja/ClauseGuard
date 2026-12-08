@@ -12,6 +12,9 @@ export const metadata: Metadata = {
     template: "%s · ClauseGuard",
   },
   description: "Lease checker for tenants in Ireland.",
+  verification: {
+    google: "oFJEzK-djGMLnNnNC4KoQaSo84t3xOBUafkgJlhvX-A"
+  }
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
