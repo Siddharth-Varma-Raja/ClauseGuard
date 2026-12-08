@@ -24,6 +24,8 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { cn } from "@/lib/cn";
 import { pdf } from "@react-pdf/renderer";
 import ReportPdf from "../report/ReportPdf";
+import PageTour from "@/components/PageTour";
+import { REPORT_TOURS } from "@/lib/tours";
 
 const TAB_SHORT: Record<string, string> = { overview: "Overview", details: "Details", actions: "Actions", all: "Clauses" };
 const TAB_ICONS: Record<string, typeof List> = { overview: LayoutGrid, details: FileText, actions: ListChecks, all: List };
@@ -177,7 +179,7 @@ export default function LeaseReport({ analysis }: { analysis: Analysis }) {
 
   return (
     <div className="mx-auto max-w-[1240px]">
-      <PrintHeader analysis={analysis} />
+      <PageTour key={tab} tourId={`report-${tab}`} steps={REPORT_TOURS[tab]} />
 
       <style>{`@media print { header { display: none !important; } body { background: white; } }`}</style>
 
@@ -205,6 +207,7 @@ export default function LeaseReport({ analysis }: { analysis: Analysis }) {
             type="button"
             onClick={downloadReport}
             aria-label="Download PDF"
+            data-tour="report-download"
             className="inline-flex min-h-12 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border-[1.5px] border-brand-dark bg-white px-5 font-semibold text-brand-dark transition hover:bg-brand-soft active:scale-95 max-sm:size-12 max-sm:justify-center max-sm:px-0"
           >
             <Download size={19} />
@@ -223,7 +226,7 @@ export default function LeaseReport({ analysis }: { analysis: Analysis }) {
       <OlderVersionNote analysis={analysis} />
 
       <div ref={tabsRef} className="sticky top-16 z-20 md:top-0 -mx-2 mt-5 bg-white/70 px-2 py-2 backdrop-blur print:hidden">
-        <div role="tablist" aria-label="Report sections, read them in order" className="grid auto-cols-fr grid-flow-col gap-1 rounded-2xl border border-[#cfe1e2] bg-white p-1 shadow-soft sm:flex sm:gap-1.5 sm:overflow-x-auto sm:rounded-full sm:p-1.5">
+        <div role="tablist" aria-label="Report sections, read them in order" data-tour="report-tabs" className="grid auto-cols-fr grid-flow-col gap-1 rounded-2xl border border-[#cfe1e2] bg-white p-1 shadow-soft sm:flex sm:gap-1.5 sm:overflow-x-auto sm:rounded-full sm:p-1.5">
           {tabs.map((t, i) => {
             const on = tab === t.id;
             return (

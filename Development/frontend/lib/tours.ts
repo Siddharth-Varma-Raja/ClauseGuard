@@ -284,3 +284,72 @@ export const NOTICE_RESULT_TOUR: TourStep[] = [
     text: "What to do now, in order.",
   },
 ];
+
+
+const REPORT_TABS: TourStep = {
+  target: "report-tabs",
+  title: "Read it in order",
+  text: "The report is split into four sections.",
+};
+
+export const REPORT_TOURS: Record<string, TourStep[]> = {
+  overview: [
+    REPORT_TABS,
+    {
+      target: "report-verdict",
+      title: "The short answer",
+      text: "Whether to sign now, and how many of the issues you've checked.",
+    },
+    {
+      target: "report-next",
+      title: "What to do next",
+      text: "Three steps to follow in order: check the issues, email your landlord, get free advice if unsure.",
+    },
+    {
+      target: "report-found",
+      title: "What we found",
+      text: "How many clauses got each label. Select one to see those clauses.",
+    },
+    {
+      target: "report-issues",
+      title: "The issues in plain English",
+      text: "Each high-risk clause explained. Open one in Lease viewer to see it in your lease.",
+    },
+    {
+      target: "report-download",
+      title: "Download PDF",
+      text: "Save or print the full report to keep or share.",
+    },
+  ],
+  details: [
+    {
+      target: "report-facts",
+      title: "Key facts",
+      text: "The rent, deposit, dates and other terms we found.",
+    },
+    {
+      target: "report-dates",
+      title: "Key dates",
+      text: "Important dates from your lease. Add them to your timeline to get reminders.",
+    },
+  ],
+  actions: [
+    {
+      target: "lease-actions",
+      title: "Your action list",
+      text: "What your lease says you must do, can't do or may do, grouped by topic.",
+    },
+  ],
+  all: [
+    {
+      target: "report-filter",
+      title: "Filter by rating",
+      text: "Show only the clauses with one rating.",
+    },
+    {
+      target: "report-clauses",
+      title: "Every clause",
+      text: "All clauses in order, with their rating. Select one to open it in Lease viewer.",
+    },
+  ],
+};

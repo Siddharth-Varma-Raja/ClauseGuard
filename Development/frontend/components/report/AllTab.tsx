@@ -99,8 +99,8 @@ export default function AllTab({ clauses, risk, onRisk, onOpen }: { clauses: Cla
     }
 
     return (
-        <section ref={topRef} className={cn(CARD, "scroll-mt-40 overflow-clip")}>
-            <div className="flex flex-col gap-3 border-b border-line px-4 py-4 sm:px-6 lg:flex-row lg:items-center">
+        <section ref={topRef} data-tour="report-clauses" className={cn(CARD, "scroll-mt-40 overflow-clip")}>
+            <div data-tour="report-filter" className="flex flex-col gap-3 border-b border-line px-4 py-4 sm:px-6 lg:flex-row lg:items-center">
                 <div role="group" aria-label="Show by risk" className="hidden flex-wrap gap-2 sm:flex">
                     <button
                         type="button"
