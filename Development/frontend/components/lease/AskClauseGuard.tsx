@@ -232,6 +232,15 @@ export default function AskClauseGuard({
             </div>
           )}
 
+          {messages.length > 0 && (
+            <div className="flex items-start gap-2.5">
+              <BotAvatar />
+              <p className="max-w-[85%] rounded-2xl rounded-tl-md border border-line bg-white px-4 py-3 text-sm leading-relaxed text-ink shadow-sm">
+                Hi {firstName || "there"}! I&apos;m ClauseGuard, your lease assistant. Ask me anything about your lease or any of its clauses.
+              </p>
+            </div>
+          )}
+
           {messages.map((m, i) =>
             m.role === "user" ? (
               <div key={i} className="flex animate-fade-up flex-col items-end">
