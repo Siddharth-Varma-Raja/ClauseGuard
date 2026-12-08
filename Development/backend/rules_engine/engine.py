@@ -5,6 +5,7 @@ Output: a RuleResult with a verdict, the rule that fired, a plain-English reason
 Rules live in rules/rules.yaml so non-coders can read and review them.
 """
 from __future__ import annotations
+import re
 import datetime as dt
 from dataclasses import asdict, dataclass, field
 from enum import Enum
@@ -125,7 +126,23 @@ def _check_rent_review(clause, ctx, p):
         return "unsure", ex, "We could not tell how often the rent can be reviewed."
     return ("fail" if months < p["min_months"] - 1e-9 else "ok"), ex, None
 
-CHECKS = {"deposit_max_months": _check_deposit, "entry_without_notice": _check_entry,
+def _check_deposit_retention(clause, ctx, p):
+    if extract.deposit_kept_unconditionally(clause.text):
+        return "fail", {}, None
+    if not extract.mentions_deposit_keeping(clause.text):
+        return "skip", {}, None          # clause is not about keeping the deposit: this rule has nothing to say
+    return "unsure", {}, "We could not tell whether the landlord must give a lawful reason to keep the deposit."
+
+
+def _check_text_patterns(clause, ctx, p):
+    """Generic rule: fail when any regex in fail_if matches the clause. No match = this rule has nothing to say."""
+    for pat in p["fail_if"]:
+        if re.search(pat, clause.text, re.I | re.S):
+            return "fail", {}, None
+    return "skip", {}, None
+
+
+CHECKS = {"text_patterns": _check_text_patterns, "deposit_retention": _check_deposit_retention, "deposit_max_months": _check_deposit, "entry_without_notice": _check_entry,
           "termination_notice_days": _check_termination, "rent_review_min_months": _check_rent_review}
 
 
@@ -157,6 +174,8 @@ class Engine:
             return RuleResult(Verdict.NEEDS_REVIEW, explanation=_fmt(rule["explain_unsure"], {}),
                               extracted={"reason": "tenancy start date needed to pick the right law version"}, **base)
         outcome, ex, reason = CHECKS[rule["check"]["type"]](clause, ctx, rule["check"])
+        if outcome == "skip":
+            return None
         if outcome == "fail":
             verdict = Verdict.BREAKS_LAW if rule["basis"] == "law" else Verdict.AGAINST_GUIDANCE
             key = "explain_fail_law" if rule["basis"] == "law" else "explain_fail_guidance"
@@ -174,11 +193,11 @@ class Engine:
                                         f"We are not sure about this clause. {why}", law_version=self.law_version)
         if clause.classifier_confidence is not None and clause.classifier_confidence < MIN_CONFIDENCE:
             return unsure("We could not tell what this clause is about with enough confidence.")
-        usable = [r for r in self.rules if r["topic"] == clause.topic
+        usable = [r for r in self.rules if r["topic"] in (clause.topic, "any")
                   and (r["status"] == "verified" or self.include_drafts)]
         if not usable:
             return unsure("No checked rule covers this topic yet.")
         results = [r for r in (self._run(rule, clause, ctx) for rule in usable) if r]
         if not results:
-            return unsure("No rule applies to this tenancy start date.")
+            return unsure("No checked rule covers this clause yet.")
         return max(results, key=lambda r: _SEVERITY[r.verdict])

@@ -68,6 +68,14 @@ REPO="clauseguard"
 IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/api:${TAG}"
 SQL_CONN="${PROJECT_ID}:${REGION}:${SQL_INSTANCE}"
 
+# Retraining job (step_retrain): its own service account, so the API never gets
+# write access to models or read access to the labelled training data.
+RETRAIN_JOB="clauseguard-retrain"
+RETRAIN_SA_NAME="clauseguard-retrain"
+RETRAIN_SA="${RETRAIN_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+LABELS_BUCKET="${LABELS_BUCKET:-clauseguard-training-data}"   # private; only the retrain job reads it
+LABELS_FILE="${LABELS_FILE:-labelled_clauses.jsonl}"
+
 gcloud config set project "${PROJECT_ID}" >/dev/null
 
 # ── 1. APIs ──────────────────────────────────────────────────────────────────
@@ -201,6 +209,9 @@ if [[ -n "${MODEL_BUCKET:-}" ]]; then
     --add-volume-mount="volume=models,mount-path=/models"
   )
   _model_env=",CLAUSE_MODEL_PATH=/models/${MODEL_FILE:-clause_classifier_v2.joblib}"
+  # Retrained models (step_retrain) sit under retrained/ in the same bucket. The API
+  # only reads them through the read-only mount and starts the job; it never writes.
+  _model_env+=",MODEL_ROOT=/models/retrained,RETRAIN_JOB_NAME=projects/${PROJECT_ID}/locations/${REGION}/jobs/${RETRAIN_JOB}"
 fi
 
 # Env vars use gcloud's "^@^" delimiter (see `gcloud topic escaping`) because
@@ -213,11 +224,59 @@ step_service() {
     --cpu=2 --memory=2Gi --concurrency=10 --timeout=300 \
     --min-instances="${MIN_INSTANCES}" --max-instances=5 \
     --add-cloudsql-instances="${SQL_CONN}" \
-    --set-env-vars="^@^${_common_env//,/@}@RUN_MIGRATIONS=false@TRUSTED_PROXY_COUNT=1@ALLOWED_ORIGINS=${ALLOWED_ORIGINS}${_model_env//,/@}" \
+    --set-env-vars="^@^${_common_env//,/@}@RUN_MIGRATIONS=false@TRUSTED_PROXY_COUNT=1@UVICORN_WORKERS=2@ALLOWED_ORIGINS=${ALLOWED_ORIGINS}${_model_env//,/@}" \
     --set-secrets="${_common_secrets}" \
     ${_model_flags[@]+"${_model_flags[@]}"} \
     --startup-probe=httpGet.path=/health,initialDelaySeconds=5,periodSeconds=5,failureThreshold=12 \
     --liveness-probe=httpGet.path=/health,periodSeconds=30,failureThreshold=3
+}
+
+# ── 6b. Retraining job (python -m app.jobs.retrain_job) ──────────────────────
+# Started by POST /api/admin/retrain. It reads the labelled clauses from
+# LABELS_BUCKET, trains, and uploads the model once to
+# gs://MODEL_BUCKET/retrained/<version>/ (if_generation_match=0, so it can create
+# but never overwrite). Making a model current is a database change the admin
+# does in the app. Its roles:
+#   job SA: Cloud SQL client, the sync DB URL secret only, read LABELS_BUCKET,
+#           create-only on MODEL_BUCKET
+#   API SA: may start this one job (run.invoker on the job, not the project)
+# Task timeout 90 min stays under the API's 100-min "stuck run" cut-off.
+# Needs the code from feedback-part2 in the image (run after STEP=build on main).
+step_retrain() {
+  [[ -n "${MODEL_BUCKET:-}" ]] || { echo "Set MODEL_BUCKET in deploy.env first"; return 1; }
+
+  gcloud iam service-accounts describe "${RETRAIN_SA}" >/dev/null 2>&1 || \
+    gcloud iam service-accounts create "${RETRAIN_SA_NAME}" --display-name="ClauseGuard retraining job"
+  SA="${RETRAIN_SA}" _bind_role "${PROJECT_ID}" roles/cloudsql.client
+  gcloud secrets add-iam-policy-binding cg-database-url-sync \
+    --member="serviceAccount:${RETRAIN_SA}" --role=roles/secretmanager.secretAccessor >/dev/null
+
+  gcloud storage buckets describe "gs://${LABELS_BUCKET}" >/dev/null 2>&1 || \
+    gcloud storage buckets create "gs://${LABELS_BUCKET}" --location="${REGION}" \
+      --uniform-bucket-level-access --public-access-prevention
+  gcloud storage buckets add-iam-policy-binding "gs://${LABELS_BUCKET}" \
+    --member="serviceAccount:${RETRAIN_SA}" --role=roles/storage.objectViewer >/dev/null
+  gcloud storage buckets add-iam-policy-binding "gs://${MODEL_BUCKET}" \
+    --member="serviceAccount:${RETRAIN_SA}" --role=roles/storage.objectCreator >/dev/null
+
+  local verb=create
+  gcloud run jobs describe "${RETRAIN_JOB}" --region="${REGION}" >/dev/null 2>&1 && verb=update
+  gcloud run jobs "${verb}" "${RETRAIN_JOB}" --region="${REGION}" --image="$(_image)" \
+    --service-account="${RETRAIN_SA}" --set-cloudsql-instances="${SQL_CONN}" \
+    --cpu=2 --memory=4Gi --max-retries=0 --task-timeout=90m \
+    --set-env-vars="LABELLED_CLAUSES_PATH=/labels/${LABELS_FILE},MODEL_ROOT=gs://${MODEL_BUCKET}/retrained" \
+    --set-secrets="DATABASE_URL_SYNC=cg-database-url-sync:latest" \
+    --add-volume="name=labels,type=cloud-storage,bucket=${LABELS_BUCKET},readonly=true" \
+    --add-volume-mount="volume=labels,mount-path=/labels" \
+    --command=python --args=-m,app.jobs.retrain_job
+
+  gcloud run jobs add-iam-policy-binding "${RETRAIN_JOB}" --region="${REGION}" \
+    --member="serviceAccount:${SA}" --role=roles/run.invoker >/dev/null
+
+  if ! gcloud storage ls "gs://${LABELS_BUCKET}/${LABELS_FILE}" >/dev/null 2>&1; then
+    echo "Upload the labelled clauses before the first retrain:"
+    echo "  gcloud storage cp <file> gs://${LABELS_BUCKET}/${LABELS_FILE}"
+  fi
 }
 
 # ── 7. Load balancer: IP, serverless NEG, backend, cert, proxies, rules ──────
@@ -313,7 +372,7 @@ step_verify() {
   gcloud compute ssl-certificates describe cg-ssl-cert --global --format='value(managed.status)'
 }
 
-ALL_STEPS="apis iam bucket build migrate service lb armor verify"
+ALL_STEPS="apis iam bucket build migrate service retrain lb armor verify"
 if [[ -n "${STEP:-}" ]]; then
   "step_${STEP}"
 else

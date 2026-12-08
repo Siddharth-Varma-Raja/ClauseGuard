@@ -60,7 +60,7 @@ export default function KeyDates({ notice, className = "" }: { notice: Notice; c
   }
 
   return (
-    <section className={`rounded-2xl border border-[#d5e3e4] bg-white p-5 shadow-soft ${className}`}>
+    <section data-tour="notice-dates" className={`rounded-2xl border border-[#d5e3e4] bg-white p-5 shadow-soft ${className}`}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-[17px] font-semibold text-brand-dark">Key dates</h2>
         {kinds.length > 1 && (
@@ -94,9 +94,8 @@ export default function KeyDates({ notice, className = "" }: { notice: Notice; c
                 </p>
                 {when.time && <p className="mt-0.5 text-[12.5px] text-mute">At {when.time}</p>}
                 <span
-                  className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11.5px] font-semibold ring-1 ${
-                    soon ? "bg-warn-bg text-warn ring-warn-line" : "bg-[#f4f8f8] text-mute ring-[#e1e9ea]"
-                  }`}
+                  className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11.5px] font-semibold ring-1 ${soon ? "bg-warn-bg text-warn ring-warn-line" : "bg-[#f4f8f8] text-mute ring-[#e1e9ea]"
+                    }`}
                 >
                   {days < 0 ? `Passed ${relativeDays(days)}` : relativeDays(days)}
                 </span>

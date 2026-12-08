@@ -11,3 +11,6 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 tests/
+
+# Load-test tooling and its login tokens never go into the image.
+loadtests/

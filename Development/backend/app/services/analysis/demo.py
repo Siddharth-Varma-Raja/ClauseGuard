@@ -120,12 +120,15 @@ def _clause_to_dict(clause, ctx: LeaseContext) -> dict[str, Any]:
         "text": clause.text,
         "page": clause.page or 1,
         "confidence": "low",   # keyword baseline: never claim more
+        "topic": topic,        # what the classifier thought this clause is about (shown to the tenant, who can correct it)
         "reviewed": False,
     }
 
     # Run every rule topic that applies and keep the most serious verdict that came from a real rule.
     best, best_topic = None, None
-    for rt in rule_topics(clause.text, topic):
+
+    # A clause with no matching topic is still checked, so rules that apply to every clause (topic "any") can run.
+    for rt in rule_topics(clause.text, topic) or ["other"]:
         res = get_engine().evaluate(ClauseInput(text=clause.text, topic=rt), ctx).to_dict()
         if res["rule_id"] is None:      # no rule covered this topic
             continue

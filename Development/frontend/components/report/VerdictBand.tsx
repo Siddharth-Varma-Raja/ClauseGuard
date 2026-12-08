@@ -14,7 +14,7 @@ export default function VerdictBand({ counts, total, children }: { counts: Statu
     const { level, verdict, reason } = verdictOf(counts, total);
 
     return (
-        <section className="flex animate-fade-up flex-col gap-4 rounded-[28px] bg-[radial-gradient(130%_130%_at_100%_0%,#1d6b73_0%,#0a3b43_55%,#082d33_100%)] p-5 text-white shadow-[0_14px_36px_-18px_rgb(10_59_67/0.7)] sm:flex-row sm:items-center sm:gap-8 sm:rounded-[32px] sm:p-8">
+        <section data-tour="report-verdict" className="flex animate-fade-up flex-col gap-4 rounded-[28px] bg-[radial-gradient(130%_130%_at_100%_0%,#1d6b73_0%,#0a3b43_55%,#082d33_100%)] p-5 text-white shadow-[0_14px_36px_-18px_rgb(10_59_67/0.7)] sm:flex-row sm:items-center sm:gap-8 sm:rounded-[32px] sm:p-8">
             <div className="flex items-center gap-4 max-sm:hidden">
                 <div className="flex gap-2 rounded-full bg-[#062227] p-2 ring-1 ring-white/10 sm:flex-col">
                     {LIGHTS.map((l) => (

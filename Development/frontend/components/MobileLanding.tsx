@@ -318,7 +318,7 @@ export default function MobileLanding({ faqs, typedHeading }: { faqs: Faq[]; typ
 
     return (
         <div className="md:hidden">
-            <section data-tour="hero" className="relative overflow-hidden rounded-b-[2.5rem] bg-[radial-gradient(120%_120%_at_100%_100%,#1d6b73_0%,#0a3b43_55%,#082d33_100%)] px-4 pb-12 pt-8 text-white">
+            <section data-tour="hero" className="relative overflow-clip rounded-b-[2.5rem] bg-[radial-gradient(120%_120%_at_100%_100%,#1d6b73_0%,#0a3b43_55%,#082d33_100%)] px-4 pb-12 pt-8 text-white">
                 <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.09)_1px,transparent_1px)] bg-size-[22px_22px] mask-[linear-gradient(to_bottom,black,transparent_70%)]" />
                 <span className="pointer-events-none absolute -right-28 -top-28 size-80 rounded-full bg-[radial-gradient(circle,rgb(6_38_43/0.7),transparent_65%)] animate-drift" />
                 <span className="pointer-events-none absolute -left-36 top-[38%] size-96 rounded-full bg-[radial-gradient(circle,rgb(29_107_115/0.55),transparent_65%)] animate-drift [animation-delay:-4s]" />
@@ -445,13 +445,13 @@ export default function MobileLanding({ faqs, typedHeading }: { faqs: Faq[]; typ
                 </Reveal>
             </section>
 
-            <section id="how-it-works-mobile" data-tour="how-it-works" className="mt-10 scroll-mt-20 bg-surface px-4 py-14">
+            <section id="how-it-works-mobile" className="mt-10 scroll-mt-20 bg-surface px-4 py-14">
                 <Reveal className="text-center">
                     <h2 className="font-display text-3xl font-semibold tracking-tight text-brand-dark">How it works</h2>
                     <p className="mt-2 text-balance text-mute">Three simple steps before you sign your agreement.</p>
                 </Reveal>
 
-                <ol className="relative mx-auto mt-8 max-w-xl space-y-4">
+                <ol data-tour="how-it-works" className="relative mx-auto mt-8 max-w-xl space-y-4">
                     <span className="absolute bottom-6 left-[21px] top-6 w-0.5 rounded-full bg-brand/15" />
                     {steps.map((step, index) => (
                         <li key={step.title} className="relative">
@@ -484,7 +484,7 @@ export default function MobileLanding({ faqs, typedHeading }: { faqs: Faq[]; typ
                     <p className="mt-2 text-balance text-mute">Common questions about using ClauseGuard.</p>
                 </Reveal>
 
-                <div className="mx-auto mt-8 max-w-xl space-y-3">
+                <div data-tour="faq" className="mx-auto mt-8 max-w-xl space-y-3">
                     {faqs.map((faq, index) => {
                         const isOpen = openFaq === index;
                         return (

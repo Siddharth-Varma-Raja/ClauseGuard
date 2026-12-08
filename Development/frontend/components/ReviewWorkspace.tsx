@@ -24,7 +24,7 @@ import { cn } from "@/lib/cn";
 import { errorMessage, getPreferences, setClauseReviewed } from "@/lib/api";
 import AskClauseGuard from "@/components/lease/AskClauseGuard";
 import PageTour from "@/components/PageTour";
-import { REVIEW_LEASE_TOUR, REVIEW_TOUR, SAMPLE_TOUR } from "@/lib/tours";
+import { REVIEW_LEASE_TOUR, REVIEW_TOUR, SAMPLE_TOUR, REVIEW_ACTIONS_TOUR, REVIEW_CHANGES_TOUR } from "@/lib/tours";
 import ReviewSummary from "@/components/review/ReviewSummary";
 import MobileSummary from "@/components/review/MobileSummary";
 import ClauseSheet from "@/components/review/ClauseSheet";
@@ -169,6 +169,10 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
     setClauses((prev) => prev.map((c) => (c.id === clause.id ? { ...c, reviewed } : c)));
     try {
       await setClauseReviewed(analysis.id, clause.id, reviewed);
+      if (reviewed && issues.some((c) => c.id === clause.id) && issues.every((c) => c.id === clause.id || c.reviewed)) {
+        setSheetOpen(false);
+        setAllDone(true);
+      }
     } catch (err) {
       setClauses((prev) => prev.map((c) => (c.id === clause.id ? { ...c, reviewed: !reviewed } : c)));
       setActionError(errorMessage(err, "That change didn't save. Try again."));
@@ -176,6 +180,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
   }
 
   const [correctId, setCorrectId] = useState<string | null>(null);
+  const [allDone, setAllDone] = useState(false);
 
   function correctClause(clause: Clause) {
     setCorrectId(clause.id);
@@ -332,7 +337,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
             <>
               <button type="button" aria-label="Close menu" tabIndex={-1} onClick={() => setMoreOpen(false)} className="fixed inset-0 z-40 cursor-default" />
               <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-60 animate-pop-in rounded-2xl border border-line bg-white p-2 shadow-xl">
-                {isLatest && issues.length > 0 && view === "lease" && (
+                {isLatest && issues.length > 0 && (
                   <button
                     type="button"
                     role="menuitem"
@@ -435,6 +440,10 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
           <PageTour key="summary" tourId="review" steps={REVIEW_TOUR} />
         ) : view === "lease" ? (
           <PageTour key="lease" tourId="review-lease" steps={REVIEW_LEASE_TOUR} />
+        ) : view === "actions" ? (
+          <PageTour key="actions" tourId="review-actions" steps={REVIEW_ACTIONS_TOUR} />
+        ) : view === "changes" ? (
+          <PageTour key="changes" tourId="review-changes" steps={REVIEW_CHANGES_TOUR} />
         ) : null}
       </div>
 
@@ -485,11 +494,13 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
       )}
 
       {view === "changes" && previousVersion && (
-        <WhatChanged analysis={analysis} previousVersion={previousVersion} onOpenClause={openInLease} onEmail={openEmail} />
+        <div className="animate-fade-in">
+          <WhatChanged analysis={analysis} previousVersion={previousVersion} onOpenClause={openInLease} onEmail={openEmail} />
+        </div>
       )}
 
       {view === "summary" && (
-        <>
+        <div className="animate-fade-in">
           <MobileSummary
             analysis={analysis}
             clauses={clauses}
@@ -512,19 +523,19 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
               onShowActions={() => changeView("actions")}
             />
           </div>
-        </>
+        </div>
       )}
 
       {view === "actions" && analysis.actionList && (
-        <div className="mt-4">
+        <div className="mt-4 animate-fade-in">
           <LeaseActionList actionList={analysis.actionList} topActions={analysis.topActions} clauses={clauses} onView={openInLease} onCorrect={correctClause} />
         </div>
       )}
 
       {view === "lease" && (
-        <div id="lease-view" ref={gridRef} className="mt-3 grid scroll-mt-20 grid-cols-1 gap-4 max-md:pb-20 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_460px]">
+        <div id="lease-view" ref={gridRef} className="mt-3 grid animate-fade-in scroll-mt-20 grid-cols-1 gap-4 max-md:pb-20 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_460px]">
           <div className="flex items-center gap-2 md:hidden">
-            <div role="tablist" aria-label="Show" className="relative grid min-w-0 flex-1 grid-cols-2 rounded-full border border-line bg-white p-1 shadow-soft">
+            <div role="tablist" aria-label="Show" data-tour="lease-tabs" className="relative grid min-w-0 flex-1 grid-cols-2 rounded-full border border-line bg-white p-1 shadow-soft">
               <span
                 aria-hidden
                 className={cn("absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-brand-dark transition-transform duration-300 ease-out motion-reduce:transition-none", leaseTab === "issues" && "translate-x-full")}
@@ -536,7 +547,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
                   role="tab"
                   aria-selected={leaseTab === tab}
                   onClick={() => setLeaseTab(tab)}
-                  className={cn("relative flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors duration-300", leaseTab === tab ? "text-white" : "text-mute")}
+                  className={cn("relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors duration-300", leaseTab === tab ? "text-white" : "text-mute")}
                 >
                   {tab === "document" ? (
                     <>
@@ -557,15 +568,6 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => setChatOpen(!chatOpen)}
-              aria-expanded={chatOpen}
-              aria-label="Ask ClauseGuard"
-              className="grid size-[45px] shrink-0 cursor-pointer place-items-center rounded-full bg-brand-soft text-brand-dark transition-transform active:scale-90"
-            >
-              <MessageCircleQuestion size={19} />
-            </button>
           </div>
 
           {leaseTab === "issues" && (
@@ -623,7 +625,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
           )}
 
           {leaseTab === "document" && (
-            <div className="flex items-center gap-1 rounded-2xl border border-line bg-white p-1 shadow-soft md:hidden">
+            <div className="flex animate-fade-up items-center gap-1 rounded-2xl border border-line bg-white p-1 shadow-soft md:hidden">
               <button
                 type="button"
                 aria-label="Previous page"
@@ -651,7 +653,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
           <section
             data-tour="annotated-lease"
             aria-label="Annotated lease"
-            className={cn("flex min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-[#e7ecee]", leaseTab === "issues" && "max-md:hidden")}
+            className={cn("flex min-h-0 min-w-0 animate-fade-up flex-col overflow-hidden rounded-3xl border border-line bg-[#e7ecee]", leaseTab === "issues" && "max-md:hidden")}
           >
             <div className="relative flex shrink-0 flex-wrap items-center justify-center gap-3 border-b border-line bg-white px-2 py-1.5 max-md:hidden md:justify-between md:px-4 md:py-2">
               <span className="absolute inset-x-0 bottom-0 h-[3px] bg-line md:hidden" aria-hidden>
@@ -698,7 +700,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
                       <p className="italic text-mute">No clauses were found in this document.</p>
                     )}
                     {clauses.length > 0 && clausesOnPage.length === 0 && (
-                      <p className="italic text-mute">This page continues the clause from the previous page.</p>
+                      <p className="italic text-mute">No clauses start on this page.</p>
                     )}
 
                     {clausesOnPage.map((clause, index) => (
@@ -820,41 +822,39 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
         />
       )}
 
-      {view === "summary" && (
-        <div className="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-line bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur md:hidden">
-          {isLatest && issues.length > 0 && (
+      {allDone && !emailOpen && (
+        <div role="status" className="fixed inset-x-4 bottom-24 z-[70] mx-auto max-w-sm animate-pop-in rounded-3xl bg-white p-5 text-center shadow-2xl ring-1 ring-line md:bottom-8">
+          <span className="relative mx-auto grid size-14 place-items-center rounded-full bg-ok-bg text-ok">
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
+              <span key={angle} aria-hidden className="animate-burst absolute size-1.5 rounded-full bg-[#2bb3a3]" style={{ "--angle": `${angle}deg` } as React.CSSProperties} />
+            ))}
+            <CircleCheck size={28} aria-hidden />
+          </span>
+          <p className="mt-3 font-display text-xl font-semibold text-brand-dark">All {issues.length} issues checked</p>
+          <p className="mt-1 text-sm text-mute">Next: email your landlord about the clauses you want to be changed.</p>
+          <div className="mt-4 flex justify-center gap-2">
+            <button type="button" onClick={() => setAllDone(false)} className="min-h-11 cursor-pointer rounded-full px-4 text-sm font-semibold text-mute hover:bg-surface">
+              Close
+            </button>
             <button
               type="button"
-              onClick={() => openEmail()}
-              className="flex min-h-12 min-w-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-dark font-semibold text-white"
+              onClick={() => {
+                setAllDone(false);
+                setSheetOpen(false);
+                openEmail();
+              }}
+              className="min-h-11 cursor-pointer rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark"
             >
-              <Mail size={18} aria-hidden />
-              Email landlord
-              {emailIds.length > 0 && (
-                <span className="grid min-w-5 place-items-center rounded-full bg-white px-1.5 text-xs text-brand-dark">{emailIds.length}</span>
-              )}
+              {emailIds.length > 0 ? `Open email (${emailIds.length})` : "Write the email"}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setChatOpen(!chatOpen)}
-            aria-expanded={chatOpen}
-            className={cn(
-              "flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 font-semibold",
-              chatOpen ? "border-brand bg-brand-soft text-brand-dark" : "border-line bg-white text-brand-dark",
-              !(isLatest && issues.length > 0) && "flex-1",
-            )}
-          >
-            <MessageCircleQuestion size={18} aria-hidden />
-            Ask
-          </button>
+          </div>
         </div>
       )}
 
       {emailToast > 0 && !emailOpen && (
         <div
           role="status"
-          className="fixed inset-x-4 top-[4.75rem] z-[70] mx-auto flex max-w-md animate-pop-in items-center gap-3 rounded-2xl bg-brand-dark py-2 pl-4 pr-2 text-sm text-white shadow-xl md:bottom-6 md:top-auto"
+          className="fixed inset-x-4 top-[4.75rem] z-[70] mx-auto flex max-w-md animate-pop-in items-center gap-3 rounded-2xl bg-brand-dark py-2 pl-4 pr-2 text-sm text-white shadow-xl md:bottom-6 md:top-auto lg:hidden"
         >
           <Check size={17} className="shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
@@ -898,9 +898,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
         reference={chatClause}
         onOpenChange={setChatOpen}
         onClearReference={() => setChatClause(null)}
-        hideButtonOnMobile={view !== "changes"}
       />
-
     </div>
   );
 }
@@ -961,9 +959,9 @@ function SummaryBar({
 
       {total > 0 && (
         <div
-          data-tour="verdict-banner"
+          data-tour="issues-checked"
           title="Flagged clauses you have marked as reviewed"
-          className="ml-auto flex h-12 shrink-0 items-center gap-3 rounded-full border border-line bg-white pl-5 pr-1.5 shadow-soft"
+          className="ml-auto flex h-12 shrink-0 items-center gap-3 rounded-full border border-line bg-white pl-5 pr-0.5 shadow-soft"
         >
           <span className="text-sm text-mute max-lg:sr-only">Issues checked</span>
           <span className="h-1.5 w-16 overflow-hidden rounded-full bg-line">
@@ -977,14 +975,14 @@ function SummaryBar({
               type="button"
               onClick={onCheckNext}
               title="Check next issue"
-              className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand-dark px-4 text-sm font-semibold text-white transition hover:bg-brand active:scale-95 max-lg:w-9 max-lg:px-0"
+              className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-brand-dark px-4 text-sm font-semibold text-white transition hover:bg-brand active:scale-95 max-lg:w-11 max-lg:px-0"
             >
               <span className="max-lg:sr-only">Check next</span>
-              <ArrowRight size={15} aria-hidden />
+              <ArrowRight size={15} />
             </button>
           ) : (
             <span className="inline-flex items-center gap-1.5 pr-3 text-sm font-semibold text-ok">
-              <CircleCheck size={16} aria-hidden />
+              <CircleCheck size={16} />
               Done
             </span>
           )}

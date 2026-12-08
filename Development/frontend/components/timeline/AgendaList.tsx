@@ -236,7 +236,6 @@ export default function AgendaList({
         </div>
         <div role="group" aria-label="Filter dates" className="relative grid w-full grid-cols-4 rounded-2xl border border-[#cfe1e2] bg-white p-1 sm:hidden">
           <span
-            aria-hidden
             className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/4)] rounded-xl bg-brand-dark transition-transform duration-300 ease-out motion-reduce:transition-none"
             style={{ transform: `translateX(${(["all", ...KINDS] as string[]).indexOf(filter) * 100}%)` }}
           />
@@ -285,7 +284,7 @@ export default function AgendaList({
           <div className="grid h-full min-h-56 place-items-center px-6 py-8 text-center">
             <div>
               <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-brand-soft text-brand">
-                <CalendarClock size={22} aria-hidden />
+                <CalendarClock size={22} />
               </span>
               <p className="mt-3 font-semibold text-brand-dark">{emptyTitle}</p>
               <p className="mt-1 text-sm text-mute">
@@ -295,18 +294,18 @@ export default function AgendaList({
                 <button
                   type="button"
                   onClick={() => onAdd(day ?? undefined)}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-brand px-3.5 text-sm font-semibold text-white"
+                  className="inline-flex h-9 max-sm:h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-brand px-3.5 text-sm font-semibold text-white"
                 >
-                  <Plus size={16} aria-hidden />
+                  <Plus size={16} />
                   {day ? `Add to ${dayLabel(day, "short")}` : "Add date"}
                 </button>
                 {day && (
                   <button
                     type="button"
                     onClick={onClearDay}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 text-sm font-semibold text-brand-dark hover:bg-surface"
+                    className="inline-flex h-9 max-sm:h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3.5 text-sm font-semibold text-brand-dark hover:bg-surface"
                   >
-                    <ArrowLeft size={16} aria-hidden />
+                    <ArrowLeft size={16} />
                     All dates
                   </button>
                 )}
@@ -323,7 +322,7 @@ export default function AgendaList({
                 ) : (
                   <div className="flex items-center gap-3 px-4 py-2.5 sm:gap-3.5">
                     <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-dashed border-brand/40 bg-brand-soft/50 text-brand">
-                      <Sparkles size={16} aria-hidden />
+                      <Sparkles size={16} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[15px] font-semibold text-brand-dark">{entry.suggestion.title}</p>
@@ -335,9 +334,9 @@ export default function AgendaList({
                       type="button"
                       onClick={() => addSuggestion(entry.suggestion)}
                       disabled={adding !== null}
-                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-brand/30 bg-white px-3 text-[13px] font-semibold text-brand hover:bg-brand-soft disabled:opacity-60"
+                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg max-sm:h-11 border border-brand/30 bg-white px-3 text-[13px] font-semibold text-brand hover:bg-brand-soft disabled:opacity-60"
                     >
-                      {adding === entry.suggestion.title ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Plus size={14} aria-hidden />}
+                      {adding === entry.suggestion.title ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                       Add
                     </button>
                   </div>
@@ -351,7 +350,7 @@ export default function AgendaList({
                   onClick={() => onAdd(day)}
                   className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-brand/40 py-2 text-sm font-semibold text-brand hover:bg-brand-soft/50"
                 >
-                  <Plus size={15} aria-hidden />
+                  <Plus size={15} />
                   Add more to {dayLabel(day, "short")}
                 </button>
               </li>
@@ -363,7 +362,7 @@ export default function AgendaList({
       <div className="flex items-center justify-between gap-3 rounded-b-2xl border-t border-line bg-[#f2f7f7] px-3 py-2 text-[13px] font-semibold sm:px-4">
         {day ? (
           <button type="button" onClick={onClearDay} className="inline-flex cursor-pointer items-center gap-1.5 text-brand hover:underline">
-            <ArrowLeft size={15} aria-hidden />
+            <ArrowLeft size={15} />
             All dates
           </button>
         ) : (
@@ -371,9 +370,9 @@ export default function AgendaList({
             type="button"
             onClick={togglePast}
             disabled={past.length === 0}
-            className="inline-flex cursor-pointer items-center gap-1.5 text-brand hover:underline disabled:cursor-default disabled:text-mute disabled:no-underline"
+            className="inline-flex cursor-pointer items-center gap-1.5 text-brand hover:underline max-sm:min-h-11 disabled:cursor-default disabled:text-mute disabled:no-underline"
           >
-            <History size={15} aria-hidden />
+            <History size={15} />
             {past.length === 0 ? "No past dates" : showPast ? "Hide past" : `Show ${past.length} past`}
           </button>
         )}

@@ -6,6 +6,13 @@ import { Badge, P } from "./parts";
 import { C, TONE, s } from "./theme";
 import Section from "./Section";
 
+const MAX_QUOTE = 600;
+
+function shortQuote(text: string) {
+    if (text.length <= MAX_QUOTE) return text;
+    return `${text.slice(0, MAX_QUOTE).replace(/\s+\S*$/, "")}…`;
+}
+
 function IssueCard({ clause }: { clause: Clause }) {
     const tone = TONE[clause.status];
     const why = readableReason(clause.reason);
@@ -36,7 +43,10 @@ function IssueCard({ clause }: { clause: Clause }) {
                 )}
                 <View>
                     <P style={s.label}>The exact wording in your lease</P>
-                    <P style={[s.quote, { borderLeftColor: tone.solid }]}>“{clause.text}”</P>
+                    <P style={[s.quote, { borderLeftColor: tone.solid }]}>“{shortQuote(clause.text)}”</P>
+                    {clause.text.length > MAX_QUOTE && (
+                        <P style={{ marginTop: 3, fontSize: 8.5, color: C.mute }}>Shortened. See lease page {clause.page} for the full clause.</P>
+                    )}
                 </View>
                 <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                     {clause.sources.length > 0 && <P style={{ fontSize: 8.5, color: C.mute }}>Based on {clause.sources.map((x) => x.title).join(", ")}</P>}

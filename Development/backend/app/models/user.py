@@ -40,8 +40,12 @@ class User(Base):
     )
 
     # ── Relationships ─────────────────────────────────────────────────────────
+    # raise_on_sql (here and on every `owner`): never loaded unless a query asks
+    # for it. With selectin, loading any document, event, notice or preference
+    # also loaded its owner and then all of that owner's documents: two queries
+    # nobody used, 7% of database time in the load test.
     documents = relationship(
-        "Document", back_populates="owner", lazy="selectin",
+        "Document", back_populates="owner", lazy="raise_on_sql",
         cascade="all, delete-orphan",
     )
 

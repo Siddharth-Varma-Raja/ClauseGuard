@@ -28,7 +28,7 @@ export default function DetailsTab({ analysis, end, busy, onAddDates }: { analys
 
     return (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <section className={cn(CARD, "p-5 sm:p-6")}>
+            <section data-tour="report-facts" className={cn(CARD, "p-5 sm:p-6")}>
                 <h2 className="font-display text-2xl font-semibold text-brand-dark">Key facts</h2>
                 <dl className="mt-4 grid gap-3 sm:grid-cols-2">
                     {facts.map(({ Icon, label, value, warn }) => (
@@ -53,7 +53,7 @@ export default function DetailsTab({ analysis, end, busy, onAddDates }: { analys
             </section>
 
             {start && end && (
-                <section className={cn(CARD, "flex flex-col p-5 sm:p-6")}>
+                <section data-tour="report-dates" className={cn(CARD, "flex flex-col p-5 sm:p-6")}>
                     <h2 className="font-display text-2xl font-semibold text-brand-dark">Key dates</h2>
                     <ol className="relative mt-5 space-y-6 before:absolute before:bottom-6 before:left-[19px] before:top-6 before:w-0.5 before:bg-line">
                         {[

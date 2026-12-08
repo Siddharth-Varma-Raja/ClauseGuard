@@ -11,3 +11,25 @@
 - {id: T09, topic: access, text: "The Landlord may enter on 24 hours written notice.", expect: needs_review}
 - {id: T10, topic: pets, text: "No pets are allowed in the property.", expect: needs_review, note: "needs_review"}
 - {id: T11, topic: termination, text: "The Landlord may end the tenancy by giving 28 days notice.", context: {tenancy_months: 8}, expect: needs_review, note: "table not filled in"}
+- {id: T12, topic: deposit, text: "The Landlord will automatically retain the entire security deposit at the end of the tenancy.", expect: breaks_law}
+- {id: T13, topic: deposit, text: "The deposit is non-refundable and will not be returned.", expect: breaks_law}
+- {id: T14, topic: deposit, text: "The landlord must return the deposit, less any lawful deductions for unpaid rent or damage beyond normal wear and tear.", expect: needs_review, note: "reasons given, not a fail"}
+- {id: X02, topic: other, text: "The tenant must vacate the property within 48 hours if rent is paid late.", expect: breaks_law}
+- {id: X03, topic: other, text: "The landlord may increase the rent by 15% every six months.", expect: breaks_law}
+- {id: X04, topic: other, text: "The tenant must pay for all structural repairs, including roof and foundation repairs, regardless of cause.", expect: breaks_law}
+- {id: X05, topic: other, text: "The tenant agrees never to bring a complaint against the landlord to the RTB.", expect: breaks_law}
+- {id: X07, topic: other, text: "The landlord may disconnect electricity or water if rent is overdue.", expect: breaks_law}
+- {id: X08, topic: other, text: "The tenant must leave immediately if the landlord decides to sell the property.", expect: breaks_law}
+- {id: X09, topic: other, text: "The tenant agrees to live in the property even if it fails minimum housing safety standards.", expect: breaks_law}
+- {id: X10, topic: other, text: "The landlord may remove and sell the tenant's belongings to recover unpaid rent.", expect: breaks_law}
+- {id: X35, topic: other, text: "To facilitate annual financial planning, the rent shall automatically increase by 3% on each anniversary of the tenancy, without requiring further notification.", expect: breaks_law}
+- {id: X36, topic: other, text: "To ensure efficient maintenance, the tenant agrees to arrange and pay for repairs to all supplied appliances, including the refrigerator, cooker and heating system, irrespective of the cause of failure.", expect: breaks_law}
+- {id: X38, topic: other, text: "To facilitate the orderly management of the property, either party may terminate the tenancy by providing 30 days' written notice, without having to specify a reason.", expect: breaks_law}
+- {id: X40, topic: other, text: "To protect the landlord's investment, any tenant who makes a formal complaint about maintenance or housing standards may have their tenancy terminated on 28 days' notice.", expect: breaks_law}
+- {id: X31, topic: other, text: "For administrative efficiency, the landlord may conduct a routine property inspection on the first Monday of each month between 9am and 5pm, whether or not the tenant is present.", expect: against_guidance}
+- {id: X32, topic: other, text: "To maintain the property to the highest standards, the tenant agrees to pay a professional cleaning fee of \u20ac250 at the conclusion of the tenancy, regardless of the property's condition.", expect: against_guidance}
+- {id: X34, topic: other, text: "To ensure financial stability, tenants must pay the first three months' rent in advance before receiving the keys.", expect: against_guidance}
+- {id: X37, topic: other, text: "To avoid unnecessary administrative disputes, the landlord's assessment of damage and the corresponding deposit deductions shall be final and binding.", expect: against_guidance}
+- {id: X39, topic: other, text: "For consistency and fairness, tenants may repaint internal walls only where the landlord provides consent, which may be refused at the landlord's absolute discretion.", expect: against_guidance}
+- {id: X90, topic: other, text: "The tenant must pay rent on the first day of each month.", expect: needs_review, note: "ordinary clause, no rule"}
+- {id: X91, topic: other, text: "The landlord must repair the structure and roof of the property.", expect: needs_review, note: "landlord duty is fine"}

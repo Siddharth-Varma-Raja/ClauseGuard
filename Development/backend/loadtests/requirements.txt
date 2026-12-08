@@ -1,0 +1,3 @@
+# Locust runs in its own virtualenv (loadtests/.venv) so its dependencies
+# never clash with the backend's. setup_users.py runs in the backend's venv.
+locust>=2.32,<3
