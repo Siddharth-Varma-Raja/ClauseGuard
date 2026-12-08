@@ -113,7 +113,7 @@ export default function WhatChanged({
 
   return (
     <section aria-label="What changed" className="mt-4 space-y-5">
-      <div className="rounded-3xl border border-line bg-white p-5 shadow-soft sm:p-6">
+      <div data-tour="changes-summary" className="rounded-3xl border border-line bg-white p-5 shadow-soft sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-mute">
@@ -129,6 +129,7 @@ export default function WhatChanged({
           {leftToRaise.length > 0 && (
             <button
               type="button"
+              data-tour="changes-email"
               onClick={() => onEmail(leftToRaise)}
               className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark"
             >
@@ -158,14 +159,14 @@ export default function WhatChanged({
       </div>
 
       {raisedChanges.length > 0 && (
-        <div>
+        <div data-tour="changes-list">
           <h3 className="px-1 font-semibold text-brand-dark">What you raised with your landlord ({raisedChanges.length})</h3>
           {list(raisedChanges)}
         </div>
       )}
 
       {otherChanges.length > 0 && (
-        <div>
+        <div data-tour="changes-list">
           <h3 className="px-1 font-semibold text-brand-dark">
             {raisedChanges.length > 0 ? "Other changes" : "Changes"} ({otherChanges.length})
           </h3>
@@ -173,7 +174,7 @@ export default function WhatChanged({
         </div>
       )}
 
-      <p className="flex items-center justify-center gap-2 text-center text-sm text-mute">
+      <p data-tour="changes-same" className="flex items-center justify-center gap-2 text-center text-sm text-mute">
         <CircleCheck size={16} className="shrink-0 text-ok-solid" aria-hidden />
         {unchanged} other {unchanged === 1 ? "clause is" : "clauses are"} word for word the same.
       </p>

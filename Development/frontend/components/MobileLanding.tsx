@@ -445,13 +445,13 @@ export default function MobileLanding({ faqs, typedHeading }: { faqs: Faq[]; typ
                 </Reveal>
             </section>
 
-            <section id="how-it-works-mobile" data-tour="how-it-works" className="mt-10 scroll-mt-20 bg-surface px-4 py-14">
+            <section id="how-it-works-mobile" className="mt-10 scroll-mt-20 bg-surface px-4 py-14">
                 <Reveal className="text-center">
                     <h2 className="font-display text-3xl font-semibold tracking-tight text-brand-dark">How it works</h2>
                     <p className="mt-2 text-balance text-mute">Three simple steps before you sign your agreement.</p>
                 </Reveal>
 
-                <ol className="relative mx-auto mt-8 max-w-xl space-y-4">
+                <ol data-tour="how-it-works" className="relative mx-auto mt-8 max-w-xl space-y-4">
                     <span className="absolute bottom-6 left-[21px] top-6 w-0.5 rounded-full bg-brand/15" />
                     {steps.map((step, index) => (
                         <li key={step.title} className="relative">
@@ -484,7 +484,7 @@ export default function MobileLanding({ faqs, typedHeading }: { faqs: Faq[]; typ
                     <p className="mt-2 text-balance text-mute">Common questions about using ClauseGuard.</p>
                 </Reveal>
 
-                <div className="mx-auto mt-8 max-w-xl space-y-3">
+                <div data-tour="faq" className="mx-auto mt-8 max-w-xl space-y-3">
                     {faqs.map((faq, index) => {
                         const isOpen = openFaq === index;
                         return (

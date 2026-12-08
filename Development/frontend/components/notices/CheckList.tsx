@@ -18,7 +18,7 @@ export default function CheckList({ checks, className = "flex" }: { checks: Noti
   const hasProblems = sorted.some((check) => check.status === "fail" || check.status === "warn");
 
   return (
-    <section className={`flex-col overflow-hidden rounded-2xl border border-[#d5e3e4] bg-white shadow-soft ${className}`}>
+    <section data-tour="notice-checks" className={`flex-col overflow-hidden rounded-2xl border border-[#d5e3e4] bg-white shadow-soft ${className}`}>
       <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
         <h2 className="font-display text-[17px] font-semibold text-brand-dark">What we checked</h2>
         {hasProblems && <span className="text-xs text-mute">Problems are listed first</span>}

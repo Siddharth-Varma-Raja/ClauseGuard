@@ -57,7 +57,7 @@ export default function ResultHero({ notice, address }: { notice: Notice; addres
   const reply = replyLink(notice);
 
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_140%_at_100%_0%,#1d6b73_0%,#0a3b43_55%,#082d33_100%)] p-4 text-white shadow-soft sm:p-6 lg:[@media(max-height:800px)]:py-5">
+    <section data-tour="notice-result" className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_140%_at_100%_0%,#1d6b73_0%,#0a3b43_55%,#082d33_100%)] p-4 text-white shadow-soft sm:p-6 lg:[@media(max-height:800px)]:py-5">
       <span className="pointer-events-none absolute -bottom-24 right-40 size-64 rounded-full bg-white/[0.04]" />
       <div className="relative flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
         <div className="max-w-[720px]">

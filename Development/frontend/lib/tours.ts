@@ -4,6 +4,29 @@ export type TourStep = {
   text: string;
 };
 
+const PHOTO_STEPS: TourStep[] = [
+  {
+    target: "photo-pages",
+    title: "Your pages",
+    text: "Each photo is one page. Use the arrows to put them in order, or the bin to remove one. Select a page to see it full size.",
+  },
+  {
+    target: "photo-preview",
+    title: "Check each photo",
+    text: "Select the preview to open it full size and zoom in. Make sure every word is clear.",
+  },
+  {
+    target: "photo-add",
+    title: "Add more pages",
+    text: "Take another photo, or add photos you already have.",
+  },
+  {
+    target: "photo-check",
+    title: "Check my lease",
+    text: "When the pages are in order, start the check. We join the photos into one file first.",
+  },
+];
+
 export const DASHBOARD_TOUR: TourStep[] = [
   {
     target: "spotlight",
@@ -38,6 +61,7 @@ export const NEW_USER_TOUR: TourStep[] = [
     title: "Start here",
     text: "Add your lease here. We check every clause against Irish tenancy law before you sign.",
   },
+  ...PHOTO_STEPS,
   {
     target: "features",
     title: "Everything else",
@@ -62,8 +86,9 @@ export const UPLOAD_TOUR: TourStep[] = [
   {
     target: "upload-box",
     title: "Upload your lease",
-    text: "Add a PDF, Word file or photo here. The check starts straight away.",
+    text: "Add a PDF or Word file here. Only have a paper copy? Choose Use photos and take a picture of each page.",
   },
+  ...PHOTO_STEPS,
   {
     target: "tour-button",
     title: "Replay the tour",
@@ -86,6 +111,11 @@ export const HOME_TOUR: TourStep[] = [
     target: "how-it-works",
     title: "How it works",
     text: "Three simple steps: upload, review, understand.",
+  },
+  {
+    target: "faq",
+    title: "Questions answered",
+    text: "Is it legal advice? Who sees my lease? Open a question to read the answer.",
   },
 ];
 
@@ -111,6 +141,11 @@ export const REVIEW_TOUR: TourStep[] = [
     text: "Each card explains a clause in plain English and shows its page. Select one to open it.",
   },
   {
+    target: "issues-checked",
+    title: "Track your progress",
+    text: "Shows how many flagged clauses you've marked as reviewed. Check next takes you to the next one.",
+  },
+  {
     target: "view-switch",
     title: "Summary, full lease or actions",
     text: "Switch to the full lease to read it page by page.",
@@ -129,7 +164,12 @@ export const REVIEW_TOUR: TourStep[] = [
     target: "upload-updated",
     title: "Got an updated lease?",
     text: "Upload a new version to see exactly what changed.",
-  }
+  },
+  {
+    target: "ask-clauseguard",
+    title: "Ask a question",
+    text: "Ask anything about your lease and get an answer in plain English.",
+  },
 ];
 
 export const TIMELINE_TOUR: TourStep[] = [
@@ -193,6 +233,11 @@ export const NOTICE_DETAILS_TOUR: TourStep[] = [
 
 export const REVIEW_LEASE_TOUR: TourStep[] = [
   {
+    target: "lease-tabs",
+    title: "Lease or issues",
+    text: "Read the whole lease, or switch to Issues to see only the flagged clauses.",
+  },
+  {
     target: "annotated-lease",
     title: "Your lease, page by page",
     text: "Each clause is highlighted in its risk colour. Select one to see what it means.",
@@ -224,5 +269,136 @@ export const SAMPLE_TOUR: TourStep[] = [
     target: "sample-own",
     title: "Now try yours",
     text: "That's how ClauseGuard works. Now check your own lease the same way.",
+  },
+];
+
+
+export const REVIEW_ACTIONS_TOUR: TourStep[] = [
+  {
+    target: "lease-actions",
+    title: "Your action list",
+    text: "What your lease says you must do, can't do or may do, grouped by topic. Open a group to see each point and its page.",
+  },
+];
+
+
+export const NOTICE_RESULT_TOUR: TourStep[] = [
+  {
+    target: "notice-result",
+    title: "Your result",
+    text: "Whether the notice looks valid. Draft a reply to your landlord from here.",
+  },
+  {
+    target: "notice-tabs",
+    title: "Result sections",
+    text: "Switch between the checks, key dates and next steps.",
+  },
+  {
+    target: "notice-checks",
+    title: "What we checked",
+    text: "Each rule the notice was checked against, and what we found.",
+  },
+  {
+    target: "notice-dates",
+    title: "Key dates",
+    text: "Deadlines from the notice. Add them to your timeline so you don't miss them.",
+  },
+  {
+    target: "notice-steps",
+    title: "Next steps",
+    text: "What to do now, in order.",
+  },
+];
+
+
+const REPORT_TABS: TourStep = {
+  target: "report-tabs",
+  title: "Read it in order",
+  text: "The report is split into four sections.",
+};
+
+export const REPORT_TOURS: Record<string, TourStep[]> = {
+  overview: [
+    REPORT_TABS,
+    {
+      target: "report-verdict",
+      title: "The short answer",
+      text: "Whether to sign now, and how many of the issues you've checked.",
+    },
+    {
+      target: "report-next",
+      title: "What to do next",
+      text: "Three steps to follow in order: check the issues, email your landlord, get free advice if unsure.",
+    },
+    {
+      target: "report-found",
+      title: "What we found",
+      text: "How many clauses got each label. Select one to see those clauses.",
+    },
+    {
+      target: "report-issues",
+      title: "The issues in plain English",
+      text: "Each high-risk clause explained. Open one in Lease viewer to see it in your lease.",
+    },
+    {
+      target: "report-download",
+      title: "Download PDF",
+      text: "Save or print the full report to keep or share.",
+    },
+  ],
+  details: [
+    {
+      target: "report-facts",
+      title: "Key facts",
+      text: "The rent, deposit, dates and other terms we found.",
+    },
+    {
+      target: "report-dates",
+      title: "Key dates",
+      text: "Important dates from your lease. Add them to your timeline to get reminders.",
+    },
+  ],
+  actions: [
+    {
+      target: "lease-actions",
+      title: "Your action list",
+      text: "What your lease says you must do, can't do or may do, grouped by topic.",
+    },
+  ],
+  all: [
+    {
+      target: "report-filter",
+      title: "Filter by rating",
+      text: "Show only the clauses with one rating.",
+    },
+    {
+      target: "report-clauses",
+      title: "Every clause",
+      text: "All clauses in order, with their rating. Select one to open it in Lease viewer.",
+    },
+  ],
+};
+
+
+export const REVIEW_CHANGES_TOUR: TourStep[] = [
+  {
+    target: "changes-summary",
+    title: "What changed",
+    text: "How the high and medium risk counts moved between the two versions of your lease.",
+  },
+  {
+    target: "changes-email",
+    title: "Email what's left",
+    text: "Raise the issues that are still in the new version with your landlord.",
+  },
+  {
+    target: "changes-list",
+    title: "Changed clauses",
+    text: "Each clause that changed, with the old and new wording side by side.",
+  },
+  {
+    target: "changes-same",
+    title: "Everything else",
+    text: "How many clauses are word for word the same as before.",
   },
 ];
