@@ -582,3 +582,26 @@ body {
     transition: none !important;
   }
 }
+
+@keyframes burst {
+  from {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(-16px);
+  }
+
+  to {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-44px);
+  }
+}
+
+.animate-burst {
+  opacity: 0;
+  animation: burst 0.8s ease-out 0.15s forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-burst {
+    display: none;
+  }
+}
