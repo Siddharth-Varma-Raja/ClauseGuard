@@ -255,3 +255,32 @@ export const REVIEW_ACTIONS_TOUR: TourStep[] = [
     text: "What your lease says you must do, can't do or may do, grouped by topic. Open a group to see each point and its page.",
   },
 ];
+
+
+export const NOTICE_RESULT_TOUR: TourStep[] = [
+  {
+    target: "notice-result",
+    title: "Your result",
+    text: "Whether the notice looks valid. Draft a reply to your landlord from here.",
+  },
+  {
+    target: "notice-tabs",
+    title: "Result sections",
+    text: "Switch between the checks, key dates and next steps.",
+  },
+  {
+    target: "notice-checks",
+    title: "What we checked",
+    text: "Each rule the notice was checked against, and what we found.",
+  },
+  {
+    target: "notice-dates",
+    title: "Key dates",
+    text: "Deadlines from the notice. Add them to your timeline so you don't miss them.",
+  },
+  {
+    target: "notice-steps",
+    title: "Next steps",
+    text: "What to do now, in order.",
+  },
+];

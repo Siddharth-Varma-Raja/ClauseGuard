@@ -12,7 +12,7 @@ export default function NextSteps({ steps, className = "" }: { steps: string[]; 
   const start = current * pageSize;
 
   return (
-    <section className={`rounded-2xl border border-[#d5e3e4] bg-white p-5 shadow-soft ${className}`}>
+    <section data-tour="notice-steps" className={`rounded-2xl border border-[#d5e3e4] bg-white p-5 shadow-soft ${className}`}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-[17px] font-semibold text-brand-dark">What to do next</h2>
         <Pager page={current} pages={pages} label="Pages of next steps" onChange={setPage} />
