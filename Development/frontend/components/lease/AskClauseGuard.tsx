@@ -61,6 +61,7 @@ export default function AskClauseGuard({
   onClearReference,
   hideButtonOnMobile = false,
   hideButtonOnDesktop = false,
+  mobileButtonClass = "max-md:bottom-[calc(5rem+env(safe-area-inset-bottom))]",
 }: {
   analysisId: string;
   open: boolean;
@@ -69,6 +70,7 @@ export default function AskClauseGuard({
   onClearReference: () => void;
   hideButtonOnMobile?: boolean;
   hideButtonOnDesktop?: boolean;
+  mobileButtonClass?: string;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
@@ -79,10 +81,43 @@ export default function AskClauseGuard({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { user } = useAuth();
   const firstName = user?.displayName?.trim().split(" ")[0];
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const [screen, setScreen] = useState<{ height: number; top: number } | null>(null);
+  const openRef = useRef(open);
 
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    openRef.current = open;
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    if (window.matchMedia("(max-width: 639px)").matches) closeRef.current?.focus({ preventScroll: true });
+    else inputRef.current?.focus();
   }, [open, reference?.id]);
+
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!open || !view || !window.matchMedia("(max-width: 639px)").matches) return;
+    const update = () => setScreen({ height: view.height, top: view.offsetTop });
+    const frame = requestAnimationFrame(update);
+    view.addEventListener("resize", update);
+    view.addEventListener("scroll", update);
+    document.documentElement.style.overflow = "hidden";
+    if (!history.state?.askOpen) history.pushState({ ...history.state, askOpen: true }, "");
+    const onBack = () => onOpenChange(false);
+    window.addEventListener("popstate", onBack);
+    return () => {
+      cancelAnimationFrame(frame);
+      view.removeEventListener("resize", update);
+      view.removeEventListener("scroll", update);
+      window.removeEventListener("popstate", onBack);
+      document.documentElement.style.overflow = "";
+      setScreen(null);
+      setTimeout(() => {
+        if (!openRef.current && history.state?.askOpen) history.back();
+      });
+    };
+  }, [open, onOpenChange]);
 
   useEffect(() => {
     if (messages.length > 0) bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -141,31 +176,22 @@ export default function AskClauseGuard({
 
   return (
     <>
-      <div
-        onClick={() => onOpenChange(false)}
-        aria-hidden
-        className={cn(
-          "fixed inset-0 z-[60] bg-brand-dark/40 backdrop-blur-[2px] transition-opacity duration-300 sm:hidden",
-          open ? "opacity-100" : "pointer-events-none opacity-0",
-        )}
-      />
-
       <section
         role="dialog"
         aria-label="Ask ClauseGuard"
         aria-hidden={!open}
         inert={!open}
+        style={screen ?? undefined}
         className={cn(
-          "fixed inset-x-0 bottom-0 z-[70] flex h-[88dvh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl ring-1 ring-brand-dark/10 transition-all duration-300 ease-out motion-reduce:transition-none sm:inset-x-auto sm:bottom-24 sm:right-6 sm:h-[min(600px,calc(100vh-8rem))] sm:w-[420px] sm:origin-bottom-right sm:rounded-3xl",
+          "fixed inset-x-0 top-0 z-[70] flex h-dvh flex-col overflow-hidden bg-white shadow-2xl ring-1 ring-brand-dark/10 transition-all duration-300 ease-out motion-reduce:transition-none sm:inset-x-auto sm:top-auto sm:bottom-24 sm:right-6 sm:h-[min(600px,calc(100vh-8rem))] sm:w-[420px] sm:origin-bottom-right sm:rounded-3xl",
           open
             ? "translate-y-0 opacity-100 sm:scale-100"
             : "pointer-events-none max-sm:translate-y-full sm:translate-y-4 sm:scale-95 sm:opacity-0",
         )}
       >
-        <header className="relative overflow-hidden bg-gradient-to-br from-brand-dark via-brand-dark to-brand px-5 pb-4 pt-3 text-white sm:pt-4">
+        <header className="relative overflow-hidden bg-gradient-to-br from-brand-dark via-brand-dark to-brand px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] text-white sm:pt-4">
           <span className="pointer-events-none absolute -right-10 -top-16 size-44 rounded-full bg-white/[0.06]" aria-hidden />
           <span className="pointer-events-none absolute -right-2 top-10 size-20 rounded-full bg-white/[0.05]" aria-hidden />
-          <span className="mx-auto mb-3 block h-1 w-10 rounded-full bg-white/30 sm:hidden" aria-hidden />
           <div className="relative flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 ring-1 ring-white/20">
@@ -189,6 +215,7 @@ export default function AskClauseGuard({
                 </button>
               )}
               <button
+                ref={closeRef}
                 type="button"
                 onClick={() => onOpenChange(false)}
                 aria-label="Collapse chat"
@@ -232,6 +259,15 @@ export default function AskClauseGuard({
             </div>
           )}
 
+          {messages.length > 0 && (
+            <div className="flex items-start gap-2.5">
+              <BotAvatar />
+              <p className="max-w-[85%] rounded-2xl rounded-tl-md border border-line bg-white px-4 py-3 text-sm leading-relaxed text-ink shadow-sm">
+                Hi {firstName || "there"}! I&apos;m ClauseGuard, your lease assistant. Ask me anything about your lease or any of its clauses.
+              </p>
+            </div>
+          )}
+
           {messages.map((m, i) =>
             m.role === "user" ? (
               <div key={i} className="flex animate-fade-up flex-col items-end">
@@ -257,7 +293,7 @@ export default function AskClauseGuard({
                     onClick={() => copy(m.text, i)}
                     className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-1 text-xs text-mute transition-colors hover:bg-surface hover:text-ink max-sm:min-h-11"
                   >
-                    {copied === i ? <Check size={13} className="animate-pop-in text-brand" /> : <Copy size={13} aria-hidden />}
+                    {copied === i ? <Check size={13} className="animate-pop-in text-brand" aria-hidden /> : <Copy size={13} aria-hidden />}
                     {copied === i ? "Copied" : "Copy"}
                   </button>
                 </div>
@@ -271,8 +307,8 @@ export default function AskClauseGuard({
               <p role="status" className="flex items-center gap-1 rounded-2xl rounded-tl-md border border-line bg-white px-4 py-3.5 shadow-sm">
                 <span className="sr-only">Thinking…</span>
                 <span className="typing-dot size-2 rounded-full bg-brand" aria-hidden />
-                <span className="typing-dot size-2 rounded-full bg-brand [animation-delay:0.15s]" aria-hidden />
-                <span className="typing-dot size-2 rounded-full bg-brand [animation-delay:0.3s]" aria-hidden />
+                <span className="typing-dot size-2 rounded-full bg-brand" aria-hidden />
+                <span className="typing-dot size-2 rounded-full bg-brand" aria-hidden />
               </p>
             </div>
           )}
@@ -367,7 +403,8 @@ export default function AskClauseGuard({
         aria-label={open ? "Collapse Ask ClauseGuard" : "Open Ask ClauseGuard"}
         data-tour="ask-clauseguard"
         className={cn(
-          "fixed bottom-6 right-6 z-50 grid size-14 cursor-pointer place-items-center rounded-full bg-gradient-to-br from-brand to-brand-dark text-white shadow-xl ring-4 ring-white transition-all duration-300 hover:scale-105",
+          "fixed bottom-6 right-6 z-50 grid size-14 max-md:right-4 cursor-pointer place-items-center rounded-full bg-gradient-to-br from-brand to-brand-dark text-white shadow-xl ring-4 ring-white transition-all duration-300 hover:scale-105",
+          mobileButtonClass,
           hideButtonOnMobile && "max-md:hidden",
           hideButtonOnDesktop && "lg:hidden",
         )}

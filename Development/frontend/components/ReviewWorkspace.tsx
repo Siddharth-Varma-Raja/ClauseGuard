@@ -337,7 +337,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
             <>
               <button type="button" aria-label="Close menu" tabIndex={-1} onClick={() => setMoreOpen(false)} className="fixed inset-0 z-40 cursor-default" />
               <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-60 animate-pop-in rounded-2xl border border-line bg-white p-2 shadow-xl">
-                {isLatest && issues.length > 0 && view === "lease" && (
+                {isLatest && issues.length > 0 && (
                   <button
                     type="button"
                     role="menuitem"
@@ -568,15 +568,6 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => setChatOpen(!chatOpen)}
-              aria-expanded={chatOpen}
-              aria-label="Ask ClauseGuard"
-              className="grid size-[45px] shrink-0 cursor-pointer place-items-center rounded-full bg-brand-soft text-brand-dark transition-transform active:scale-90"
-            >
-              <MessageCircleQuestion size={19} />
-            </button>
           </div>
 
           {leaseTab === "issues" && (
@@ -831,37 +822,6 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
         />
       )}
 
-      {view === "summary" && (
-        <div className="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-line bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur md:hidden">
-          {isLatest && issues.length > 0 && (
-            <button
-              type="button"
-              onClick={() => openEmail()}
-              className="flex min-h-12 min-w-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-dark font-semibold text-white"
-            >
-              <Mail size={18} aria-hidden />
-              Email landlord
-              {emailIds.length > 0 && (
-                <span className="grid min-w-5 place-items-center rounded-full bg-white px-1.5 text-xs text-brand-dark">{emailIds.length}</span>
-              )}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setChatOpen(!chatOpen)}
-            aria-expanded={chatOpen}
-            className={cn(
-              "flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 font-semibold",
-              chatOpen ? "border-brand bg-brand-soft text-brand-dark" : "border-line bg-white text-brand-dark",
-              !(isLatest && issues.length > 0) && "flex-1",
-            )}
-          >
-            <MessageCircleQuestion size={18} aria-hidden />
-            Ask
-          </button>
-        </div>
-      )}
-
       {allDone && !emailOpen && (
         <div role="status" className="fixed inset-x-4 bottom-24 z-[70] mx-auto max-w-sm animate-pop-in rounded-3xl bg-white p-5 text-center shadow-2xl ring-1 ring-line md:bottom-8">
           <span className="relative mx-auto grid size-14 place-items-center rounded-full bg-ok-bg text-ok">
@@ -938,9 +898,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
         reference={chatClause}
         onOpenChange={setChatOpen}
         onClearReference={() => setChatClause(null)}
-        hideButtonOnMobile={view !== "changes"}
       />
-
     </div>
   );
 }
