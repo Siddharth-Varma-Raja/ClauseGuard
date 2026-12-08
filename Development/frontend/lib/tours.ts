@@ -62,7 +62,7 @@ export const UPLOAD_TOUR: TourStep[] = [
   {
     target: "upload-box",
     title: "Upload your lease",
-    text: "Add a PDF, Word file or photo here. The check starts straight away.",
+    text: "Add a PDF or Word file here. Only have a paper copy? Choose Use photos and take a picture of each page.",
   },
   {
     target: "tour-button",
@@ -116,6 +116,11 @@ export const REVIEW_TOUR: TourStep[] = [
     text: "Each card explains a clause in plain English and shows its page. Select one to open it.",
   },
   {
+    target: "issues-checked",
+    title: "Track your progress",
+    text: "Shows how many flagged clauses you've marked as reviewed. Check next takes you to the next one.",
+  },
+  {
     target: "view-switch",
     title: "Summary, full lease or actions",
     text: "Switch to the full lease to read it page by page.",
@@ -134,7 +139,12 @@ export const REVIEW_TOUR: TourStep[] = [
     target: "upload-updated",
     title: "Got an updated lease?",
     text: "Upload a new version to see exactly what changed.",
-  }
+  },
+  {
+    target: "ask-clauseguard",
+    title: "Ask a question",
+    text: "Ask anything about your lease and get an answer in plain English.",
+  },
 ];
 
 export const TIMELINE_TOUR: TourStep[] = [
@@ -198,6 +208,11 @@ export const NOTICE_DETAILS_TOUR: TourStep[] = [
 
 export const REVIEW_LEASE_TOUR: TourStep[] = [
   {
+    target: "lease-tabs",
+    title: "Lease or issues",
+    text: "Read the whole lease, or switch to Issues to see only the flagged clauses.",
+  },
+  {
     target: "annotated-lease",
     title: "Your lease, page by page",
     text: "Each clause is highlighted in its risk colour. Select one to see what it means.",
@@ -229,5 +244,14 @@ export const SAMPLE_TOUR: TourStep[] = [
     target: "sample-own",
     title: "Now try yours",
     text: "That's how ClauseGuard works. Now check your own lease the same way.",
+  },
+];
+
+
+export const REVIEW_ACTIONS_TOUR: TourStep[] = [
+  {
+    target: "lease-actions",
+    title: "Your action list",
+    text: "What your lease says you must do, can't do or may do, grouped by topic. Open a group to see each point and its page.",
   },
 ];

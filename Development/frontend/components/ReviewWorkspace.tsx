@@ -24,7 +24,7 @@ import { cn } from "@/lib/cn";
 import { errorMessage, getPreferences, setClauseReviewed } from "@/lib/api";
 import AskClauseGuard from "@/components/lease/AskClauseGuard";
 import PageTour from "@/components/PageTour";
-import { REVIEW_LEASE_TOUR, REVIEW_TOUR, SAMPLE_TOUR } from "@/lib/tours";
+import { REVIEW_LEASE_TOUR, REVIEW_TOUR, SAMPLE_TOUR, REVIEW_ACTIONS_TOUR } from "@/lib/tours";
 import ReviewSummary from "@/components/review/ReviewSummary";
 import MobileSummary from "@/components/review/MobileSummary";
 import ClauseSheet from "@/components/review/ClauseSheet";
@@ -435,6 +435,8 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
           <PageTour key="summary" tourId="review" steps={REVIEW_TOUR} />
         ) : view === "lease" ? (
           <PageTour key="lease" tourId="review-lease" steps={REVIEW_LEASE_TOUR} />
+        ) : view === "actions" ? (
+          <PageTour key="actions" tourId="review-actions" steps={REVIEW_ACTIONS_TOUR} />
         ) : null}
       </div>
 
@@ -526,7 +528,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
       {view === "lease" && (
         <div id="lease-view" ref={gridRef} className="mt-3 grid animate-fade-in scroll-mt-20 grid-cols-1 gap-4 max-md:pb-20 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_460px]">
           <div className="flex items-center gap-2 md:hidden">
-            <div role="tablist" aria-label="Show" className="relative grid min-w-0 flex-1 grid-cols-2 rounded-full border border-line bg-white p-1 shadow-soft">
+            <div role="tablist" aria-label="Show" data-tour="lease-tabs" className="relative grid min-w-0 flex-1 grid-cols-2 rounded-full border border-line bg-white p-1 shadow-soft">
               <span
                 aria-hidden
                 className={cn("absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-brand-dark transition-transform duration-300 ease-out motion-reduce:transition-none", leaseTab === "issues" && "translate-x-full")}
@@ -963,7 +965,7 @@ function SummaryBar({
 
       {total > 0 && (
         <div
-          data-tour="verdict-banner"
+          data-tour="issues-checked"
           title="Flagged clauses you have marked as reviewed"
           className="ml-auto flex h-12 shrink-0 items-center gap-3 rounded-full border border-line bg-white pl-5 pr-0.5 shadow-soft"
         >
