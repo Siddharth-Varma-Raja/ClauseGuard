@@ -20,13 +20,13 @@ const ONBOARDING_KEY = "clauseguard-onboarding";
 export function startOnboarding(uid: string) {
   try {
     sessionStorage.setItem(ONBOARDING_KEY, uid);
-  } catch {}
+  } catch { }
 }
 
 export function endOnboarding() {
   try {
     sessionStorage.removeItem(ONBOARDING_KEY);
-  } catch {}
+  } catch { }
 }
 
 export function isOnboarding(uid: string | undefined) {
@@ -41,7 +41,7 @@ export function isOnboarding(uid: string | undefined) {
 function markTourSeen(tourId: string) {
   try {
     localStorage.setItem(storageKey(tourId), "yes");
-  } catch {}
+  } catch { }
 }
 
 function findTarget(target: string) {
@@ -72,13 +72,18 @@ export default function GuidedTour({ tourId, steps: allSteps, onClose }: { tourI
   const nextButtonRef = useRef<HTMLButtonElement>(null);
   const [mobile] = useState(() => window.matchMedia("(max-width: 639px)").matches);
   const [cardLeft, setCardLeft] = useState(false);
+  const [closing, setClosing] = useState(false);
 
   const step = steps[index];
   const isLast = index === steps.length - 1;
 
   function finish() {
+    if (closing) return;
     markTourSeen(tourId);
-    onClose();
+    document.querySelector(".tour-on")?.classList.remove("tour-on");
+    if (!window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return onClose();
+    setClosing(true);
+    setTimeout(onClose, 250);
   }
 
   useEffect(() => {
@@ -96,6 +101,7 @@ export default function GuidedTour({ tourId, steps: allSteps, onClose }: { tourI
 
     const target = element as HTMLElement;
     target.classList.add("tour-focus");
+    const glow = requestAnimationFrame(() => requestAnimationFrame(() => target.classList.add("tour-on")));
     const fixed = getComputedStyle(target).position === "fixed";
     const frame = requestAnimationFrame(() => setCardLeft(fixed));
     const cover = pinnedTop(target);
@@ -109,7 +115,8 @@ export default function GuidedTour({ tourId, steps: allSteps, onClose }: { tourI
 
     return () => {
       cancelAnimationFrame(frame);
-      target.classList.remove("tour-focus");
+      cancelAnimationFrame(glow);
+      target.classList.remove("tour-focus", "tour-on");
       target.style.scrollMarginTop = "";
     };
   }, [step]);
@@ -134,6 +141,7 @@ export default function GuidedTour({ tourId, steps: allSteps, onClose }: { tourI
         mobile
           ? "inset-x-0 bottom-0 rounded-t-3xl pb-[max(1.25rem,env(safe-area-inset-bottom))] animate-sheet-up"
           : cn("bottom-6 w-[360px] rounded-3xl animate-pop-in", cardLeft ? "left-6" : "right-6"),
+        closing && (mobile ? "[animation:sheetDown_0.25s_ease-in_forwards]!" : "[animation:tourOut_0.2s_ease-in_forwards]!"),
       )}
     >
       {mobile && <span aria-hidden className="mx-auto -mt-2 mb-3 block h-1 w-10 rounded-full bg-line" />}
@@ -150,10 +158,12 @@ export default function GuidedTour({ tourId, steps: allSteps, onClose }: { tourI
         </button>
       </div>
 
-      <h2 className="mt-1 font-display text-xl font-semibold text-brand-dark">{step.title}</h2>
-      <p aria-live="polite" className="mt-2 leading-relaxed text-mute">
-        {step.text}
-      </p>
+      <div key={index} className="animate-fade-in">
+        <h2 className="mt-1 font-display text-xl font-semibold text-brand-dark">{step.title}</h2>
+        <p aria-live="polite" className="mt-2 leading-relaxed text-mute">
+          {step.text}
+        </p>
+      </div>
 
       <div className="mt-5 flex items-center justify-between gap-3">
         <div className="flex gap-1.5" aria-hidden>
