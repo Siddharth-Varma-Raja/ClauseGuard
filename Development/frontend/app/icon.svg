@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -126 530 530">
+<defs>
+<mask id="cut-c" maskUnits="userSpaceOnUse" x="0" y="0" width="506" height="278">
+<rect width="506" height="278" fill="white"/>
+<path d="M 505 23 H 309 A 116 116 0 0 0 309 255 H 482 V 160 H 410" fill="none" stroke="black" stroke-width="64"/>
+</mask>
+<mask id="cut-g" maskUnits="userSpaceOnUse" x="0" y="0" width="506" height="278">
+<rect width="506" height="278" fill="white"/>
+<polygon points="461,-2 510,-2 510,46" fill="black"/>
+</mask>
+</defs>
+<rect x="-12" y="-126" width="530" height="530" rx="110" fill="#ffffff"/>
+<path d="M 262 23 H 140 A 116 116 0 0 0 140 255 H 262" fill="none" stroke="#0a3b43" stroke-width="46" mask="url(#cut-c)"/>
+<path d="M 505 23 H 309 A 116 116 0 0 0 309 255 H 482 V 160 H 410" fill="none" stroke="#0e5560" stroke-width="46" mask="url(#cut-g)"/>
+<polygon points="461,0 461,44 505,44" fill="#062a30" opacity=".3" transform="translate(-3 4)"/>
+<polygon points="461,0 461,44 505,44" fill="#1a8f98"/>
+</svg>
