@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { signOut } from "firebase/auth";
+import { deleteUser, signOut } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { MailCheck } from "lucide-react";
 import { auth } from "@/lib/firebase";
@@ -17,9 +17,10 @@ export default function VerifyEmailPage() {
     const [error, setError] = useState("");
     const [checking, setChecking] = useState(false);
     const [wait, setWait] = useState(0);
+    const leaving = useRef(false);
 
     useEffect(() => {
-        if (!loading && !user) router.replace("/login");
+        if (!loading && !user && !leaving.current) router.replace("/login");
     }, [loading, user, router]);
 
     useEffect(() => {
@@ -74,7 +75,9 @@ export default function VerifyEmailPage() {
     }
 
     async function switchEmail() {
-        await signOut(auth);
+        leaving.current = true;
+        const current = auth.currentUser;
+        if (current) await deleteUser(current).catch(() => signOut(auth));
         router.replace("/register");
     }
 
