@@ -6,8 +6,9 @@ import { useEffect, useState } from "react";
 import { Eye, EyeOff, ArrowRight, Lock, Mail } from "lucide-react";
 
 import { useRouter } from "next/navigation";
-import { signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
+import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { sendResetLink } from "@/lib/emailLinks";
 import { FirebaseError } from "firebase/app";
 import Alert from "@/components/ui/Alert";
 import GoogleButton from "@/components/auth/GoogleButton";
@@ -48,7 +49,7 @@ export default function LoginForm() {
         await signInWithEmailAndPassword(auth, email, password);
         router.replace("/dashboard");
       } else {
-        await sendPasswordResetEmail(auth, email);
+        await sendResetLink(email);
         setSuccess("Reset link sent. Check your email.");
         setSubmitting(false);
         setIslogin(true);
