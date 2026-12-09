@@ -1,14 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, Copy, ExternalLink, Info, Loader2, Mail, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Copy, ExternalLink, Info, Loader2, Mail, Share2, X } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ApiError, errorMessage, generateLandlordEmail } from "@/lib/api";
 import type { Analysis, Clause, LandlordEmailDraft } from "@/lib/notice-types";
 import { STATUS } from "@/lib/status";
 import { cn } from "@/lib/cn";
+import { MAILERS, composeUrl, looksLikeEmail, type Mailer } from "@/lib/compose";
 
-const MAILTO_LIMIT = 1800;
+const SEND_BUTTON =
+  "inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[#cdd8db] bg-white px-3.5 text-sm font-semibold text-brand-dark hover:border-brand hover:bg-brand-soft/50";
+
+const CHOICE_BUTTON =
+  "flex cursor-pointer flex-col items-start rounded-xl border border-[#cdd8db] bg-white px-3.5 py-2 text-left text-sm font-semibold text-brand-dark hover:border-brand hover:bg-brand-soft/50";
 
 function draftErrorMessage(error: unknown) {
   if (error instanceof ApiError) {
@@ -40,8 +45,10 @@ export default function LandlordEmailPanel({
   const [landlordName, setLandlordName] = useState("");
   const [tenantName, setTenantName] = useState(user?.displayName ?? "");
   const [address, setAddress] = useState(analysis.propertyAddress ?? "");
+  const [landlordEmail, setLandlordEmail] = useState("");
   const [handedOff, setHandedOff] = useState(false);
   const [notice, setNotice] = useState("");
+  const [outlookOpen, setOutlookOpen] = useState(false);
 
   const flagged = analysis.clauses.filter((c) => c.status === "red" || c.status === "amber");
   const chosen = flagged.filter((c) => selectedIds.includes(c.id));
@@ -61,6 +68,9 @@ export default function LandlordEmailPanel({
   const subject = fillIn(draft?.subject ?? "");
   const body = fillIn(editedBody ?? draft?.body ?? "");
   const blanks = (`${subject} ${body}`.match(/\[(Landlord Name|Your Name|Property Address)\]/g) ?? []).length;
+  const to = landlordEmail.trim();
+  const badEmail = to !== "" && !looksLikeEmail(to);
+  const canShare = typeof navigator !== "undefined" && "share" in navigator && window.matchMedia("(pointer: coarse)").matches;
 
   function toggle(clause: Clause) {
     onChangeSelected(selectedIds.includes(clause.id) ? selectedIds.filter((id) => id !== clause.id) : [...selectedIds, clause.id]);
@@ -102,17 +112,35 @@ export default function LandlordEmailPanel({
     if (copied) setHandedOff(true);
   }
 
-  async function openEmailApp() {
-    const fullLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    if (fullLink.length <= MAILTO_LIMIT) {
-      window.location.href = fullLink;
-      setNotice("");
+  async function openIn(mailer: Mailer) {
+    setOutlookOpen(false);
+    const copied = await copyText(body);
+    const { url, trimmed } = composeUrl(mailer, { to: badEmail ? "" : to, subject, body });
+    const name = MAILERS.find((m) => m.value === mailer)?.label ?? "your email";
+    if (mailer === "app") {
+      window.location.assign(url);
     } else {
-      const copied = await copyText(body);
-      window.location.href = `mailto:?subject=${encodeURIComponent(subject)}`;
-      setNotice(copied ? "This email is long, so we copied the text. Paste it into your email app." : "This email is too long to open directly. Copy the text instead.");
+      const tab = window.open(url, "_blank");
+      if (!tab) {
+        setNotice(copied ? `Your browser blocked the new tab. We copied the email, so open ${name} and paste it in.` : "Your browser blocked the new tab. Copy the email and paste it in yourself.");
+        return;
+      }
+      tab.opener = null;
     }
+    if (trimmed) setNotice(copied ? "This email is long, so only the subject went across. We copied the text: paste it into the message." : "This email is long, so only the subject went across. Copy the text and paste it in.");
+    else if (mailer === "app") setNotice(copied ? "Nothing opened? Your device may not have an email app set up. We copied the email, so you can paste it anywhere." : "Nothing opened? Your device may not have an email app set up. Use Gmail or Outlook instead.");
+    else setNotice(copied ? `Opened ${name} in a new tab. We also copied the email in case you need it.` : `Opened ${name} in a new tab.`);
     setHandedOff(true);
+  }
+
+  async function share() {
+    try {
+      await navigator.share({ title: subject, text: body });
+      setNotice("");
+      setHandedOff(true);
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === "AbortError")) setNotice("We couldn't open the share menu. Copy the email instead.");
+    }
   }
 
   return (
@@ -148,7 +176,7 @@ export default function LandlordEmailPanel({
         <>
           <div className="min-h-0 flex-1 space-y-5 overflow-auto p-5">
             <p className="text-sm text-mute">
-              Pick the clauses you'd like to raise. We will write a polite draft that you can edit and send yourself.
+              Pick the clauses you&apos;d like to raise. We will write a polite draft that you can edit and send yourself.
             </p>
 
             {error && (
@@ -227,7 +255,7 @@ export default function LandlordEmailPanel({
         <div role="status" className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-mute">
           <Loader2 size={28} className="animate-spin text-brand" aria-hidden />
           <p className="font-semibold text-brand-dark">Writing your draft…</p>
-          <p className="text-sm">Your name and address aren not shared for this step.</p>
+          <p className="text-sm">Your name and address are not shared for this step.</p>
         </div>
       )}
 
@@ -236,7 +264,7 @@ export default function LandlordEmailPanel({
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-5">
             <div className="grid gap-2.5 sm:grid-cols-2">
               <label className="block text-xs font-semibold text-mute">
-                Landlord's name
+                Landlord&apos;s name
                 <input
                   value={landlordName}
                   onChange={(e) => setLandlordName(e.target.value)}
@@ -254,6 +282,29 @@ export default function LandlordEmailPanel({
                 />
               </label>
             </div>
+
+            <label className="block text-xs font-semibold text-mute">
+              Landlord&apos;s email <span className="font-normal">(optional)</span>
+              <input
+                type="email"
+                inputMode="email"
+                autoComplete="off"
+                value={landlordEmail}
+                onChange={(e) => setLandlordEmail(e.target.value)}
+                placeholder="So we can fill in the To line"
+                aria-invalid={badEmail}
+                aria-describedby={badEmail ? "landlord-email-error" : undefined}
+                className={cn(
+                  "mt-1 w-full rounded-xl border px-3 py-2 text-sm font-normal text-ink outline-none",
+                  badEmail ? "border-bad-solid" : "border-line focus:border-brand",
+                )}
+              />
+              {badEmail && (
+                <span id="landlord-email-error" className="mt-1 block font-medium text-bad">
+                  This doesn&apos;t look like an email address. We&apos;ll leave the To line empty.
+                </span>
+              )}
+            </label>
 
             {!analysis.propertyAddress && (
               <label className="block text-xs font-semibold text-mute">
@@ -284,7 +335,7 @@ export default function LandlordEmailPanel({
             <p className="flex gap-2 rounded-xl bg-surface p-2.5 text-xs leading-relaxed text-mute">
               <Info size={15} className="mt-px shrink-0" aria-hidden />
               <span>
-                ClauseGuard does not send this for you. Read it first: it's general information, not legal advice.
+                ClauseGuard does not send this for you. Read it first: it&apos;s general information, not legal advice.
                 {blanks > 0 && <b className="font-semibold text-ink"> Some details in brackets still need filling in.</b>}
               </span>
             </p>
@@ -309,26 +360,69 @@ export default function LandlordEmailPanel({
               </div>
             </footer>
           ) : (
-            <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line p-4">
-              <button type="button" onClick={() => setStep("choose")} className="min-h-11 cursor-pointer rounded-xl px-3 text-sm font-semibold text-brand-dark hover:bg-surface">
-                Back
-              </button>
-              <div className="ml-auto flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={copyEmail}
-                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-brand-dark hover:bg-surface"
-                >
-                  <Copy size={16} aria-hidden />
-                  Copy
+            <footer className="shrink-0 border-t border-line p-4">
+              <div role="group" aria-labelledby="send-with">
+                <p id="send-with" className="text-sm font-semibold text-brand-dark">
+                  Send with <span className="font-normal text-mute">· opens a new email with everything filled in</span>
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {canShare && (
+                    <button
+                      type="button"
+                      onClick={share}
+                      className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-3.5 text-sm font-semibold text-white hover:bg-brand-dark"
+                    >
+                      <Share2 size={15} aria-hidden />
+                      Share
+                    </button>
+                  )}
+                  <button type="button" onClick={() => openIn("gmail")} className={SEND_BUTTON}>
+                    <ExternalLink size={15} aria-hidden />
+                    Gmail
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOutlookOpen(!outlookOpen)}
+                    aria-expanded={outlookOpen}
+                    aria-controls="outlook-choices"
+                    className={cn(SEND_BUTTON, outlookOpen && "border-brand bg-brand-soft/50")}
+                  >
+                    <ExternalLink size={15} aria-hidden />
+                    Outlook
+                    <ChevronDown size={15} aria-hidden className={cn("transition-transform", outlookOpen && "rotate-180")} />
+                  </button>
+                  <button type="button" onClick={() => openIn("app")} className={SEND_BUTTON}>
+                    <Mail size={15} aria-hidden />
+                    Email app
+                  </button>
+                </div>
+                {outlookOpen && (
+                  <div id="outlook-choices" className="mt-2 animate-pop-in rounded-xl border border-[#cfe1e2] bg-[#f3f9f9] p-2.5">
+                    <p className="px-1 text-xs text-mute">Which Outlook do you use?</p>
+                    <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
+                      <button type="button" onClick={() => openIn("outlook")} className={CHOICE_BUTTON}>
+                        Personal
+                        <span className="text-xs font-normal text-mute">Outlook.com, Hotmail or Live</span>
+                      </button>
+                      <button type="button" onClick={() => openIn("office")} className={CHOICE_BUTTON}>
+                        Work or college
+                        <span className="text-xs font-normal text-mute">Microsoft 365 email</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="mt-3 flex items-center gap-2 border-t border-line pt-3">
+                <button type="button" onClick={() => setStep("choose")} className="min-h-11 cursor-pointer rounded-xl px-3 text-sm font-semibold text-brand-dark hover:bg-surface">
+                  Back
                 </button>
                 <button
                   type="button"
-                  onClick={openEmailApp}
-                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark"
+                  onClick={copyEmail}
+                  className="ml-auto inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-brand-dark hover:bg-surface"
                 >
-                  <ExternalLink size={16} aria-hidden />
-                  Open in email app
+                  <Copy size={16} aria-hidden />
+                  Copy email
                 </button>
               </div>
             </footer>
