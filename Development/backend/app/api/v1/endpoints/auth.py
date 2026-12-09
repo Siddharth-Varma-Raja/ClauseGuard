@@ -70,6 +70,22 @@ async def register(
     if result.scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="User already registered.")
 
+    existing_by_email = (
+        await db.execute(select(User).where(User.email == email))
+    ).scalar_one_or_none()
+    if existing_by_email is not None:
+        if existing_by_email.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An account with this email already exists.",
+            )
+        # Free the unique email on a previously deactivated row so a re-created
+        # Firebase account with the same email starts with a fresh profile.
+        existing_by_email.email = f"deleted-{existing_by_email.id}@deleted.local"
+        existing_by_email.display_name = None
+        existing_by_email.phone_number = None
+        await db.flush()
+
     user = User(
         firebase_uid=firebase_uid,
         email=email,
@@ -140,4 +156,19 @@ async def forgot_password(
             AuditLog(
                 actor_uid=user.firebase_uid,
                 action="PASSWORD_RESET_REQUESTED",
-                resource
+                resource=f"user:{user.firebase_uid}",
+                ip_address=_client_ip(request),
+            )
+        )
+        await db.commit()
+
+    return MessageResponse(
+        message="If an account with that email exists, a reset link has been sent."
+    )
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("X-Forwarded-For")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"

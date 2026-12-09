@@ -88,6 +88,9 @@ async def delete_account(
         doc.deleted_at = datetime.now(timezone.utc)
 
     current_user.is_active = False
+    current_user.email = f"deleted-{current_user.id}@deleted.local"
+    current_user.display_name = None
+    current_user.phone_number = None
     current_user.updated_at = datetime.now(timezone.utc)
 
     revoke_refresh_tokens(current_user.firebase_uid)
