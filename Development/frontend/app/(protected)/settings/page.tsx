@@ -155,6 +155,8 @@ export default function SettingsPage() {
     }
   }
 
+  const usesPassword = auth.currentUser?.providerData.some((p) => p.providerId === "password") ?? true;
+
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
     setPasswordMessage(null);
@@ -236,75 +238,77 @@ export default function SettingsPage() {
             </dl>
           </Card>
 
-          <Card className="p-5 sm:p-6">
-            <div className="flex items-center gap-2">
-              <KeyRound size={20} className="text-brand" />
-              <h2 className="text-lg font-semibold text-brand-dark">Change password</h2>
-            </div>
-            <p className="mt-1 text-sm text-mute">Update the password used to sign in to your account.</p>
-
-            {passwordMessage && (
-              <div className="mt-4">
-                <Alert tone={passwordMessage.tone}>{passwordMessage.text}</Alert>
+          {usesPassword && (
+            <Card className="p-5 sm:p-6">
+              <div className="flex items-center gap-2">
+                <KeyRound size={20} className="text-brand" />
+                <h2 className="text-lg font-semibold text-brand-dark">Change password</h2>
               </div>
-            )}
+              <p className="mt-1 text-sm text-mute">Update the password used to sign in to your account.</p>
 
-            <form onSubmit={handleChangePassword} className="mt-4 space-y-3 max-w-md">
-              <div>
-                <label className="block text-sm font-medium text-slate-700">Current password</label>
-                <input
-                  type={showPasswords ? "text" : "password"}
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  required
-                  className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
-                />
-              </div>
+              {passwordMessage && (
+                <div className="mt-4">
+                  <Alert tone={passwordMessage.tone}>{passwordMessage.text}</Alert>
+                </div>
+              )}
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700">New password</label>
-                <input
-                  type={showPasswords ? "text" : "password"}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="At least 8 characters (uppercase & number)"
-                  required
-                  className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
-                />
-              </div>
+              <form onSubmit={handleChangePassword} className="mt-4 space-y-3 max-w-md">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">Current password</label>
+                  <input
+                    type={showPasswords ? "text" : "password"}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    required
+                    className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700">Confirm new password</label>
-                <input
-                  type={showPasswords ? "text" : "password"}
-                  value={confirmNewPassword}
-                  onChange={(e) => setConfirmNewPassword(e.target.value)}
-                  required
-                  className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
-                />
-              </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">New password</label>
+                  <input
+                    type={showPasswords ? "text" : "password"}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="At least 8 characters (uppercase & number)"
+                    required
+                    className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
+                  />
+                </div>
 
-              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-mute">
-                <input
-                  type="checkbox"
-                  checked={showPasswords}
-                  onChange={(e) => setShowPasswords(e.target.checked)}
-                  className="size-4 accent-brand"
-                />
-                Show passwords
-              </label>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">Confirm new password</label>
+                  <input
+                    type={showPasswords ? "text" : "password"}
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    required
+                    className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
+                  />
+                </div>
 
-              <div className="pt-2">
-                <Button
-                  type="submit"
-                  className="w-full sm:w-auto"
-                  disabled={passwordLoading || !currentPassword || !newPassword || !confirmNewPassword}
-                >
-                  {passwordLoading ? "Updating…" : "Update password"}
-                </Button>
-              </div>
-            </form>
-          </Card>
+                <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-mute">
+                  <input
+                    type="checkbox"
+                    checked={showPasswords}
+                    onChange={(e) => setShowPasswords(e.target.checked)}
+                    className="size-4 accent-brand"
+                  />
+                  Show passwords
+                </label>
+
+                <div className="pt-2">
+                  <Button
+                    type="submit"
+                    className="w-full sm:w-auto"
+                    disabled={passwordLoading || !currentPassword || !newPassword || !confirmNewPassword}
+                  >
+                    {passwordLoading ? "Updating…" : "Update password"}
+                  </Button>
+                </div>
+              </form>
+            </Card>
+          )}
 
           <Card className="p-5 sm:p-6">
             <div className="flex items-center gap-2">

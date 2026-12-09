@@ -5,9 +5,21 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, User, Lock, Mail, ArrowRight } from "lucide-react";
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from "firebase/auth";
+import { FirebaseError } from "firebase/app";
 import { auth } from "@/lib/firebase";
 import { startOnboarding } from "@/components/GuidedTour";
+import GoogleButton from "@/components/auth/GoogleButton";
+
+function signUpError(err: unknown) {
+  const code = err instanceof FirebaseError ? err.code : "";
+  if (code === "auth/email-already-in-use") return "An account with this email already exists.";
+  if (code === "auth/invalid-email") return "That email address doesn't look right. Check it and try again.";
+  if (code === "auth/weak-password") return "This password is too weak. Try a longer one.";
+  if (code === "auth/network-request-failed") return "We couldn't connect. Check your internet connection and try again.";
+  if (code === "auth/too-many-requests") return "Too many attempts. Please wait a few minutes and try again.";
+  return "We couldn't create your account. Please try again.";
+}
 
 export default function RegisterForm() {
   const [name, setName] = useState("");
@@ -60,11 +72,11 @@ export default function RegisterForm() {
     try {
       const { user } = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(user, { displayName: name });
+      await sendEmailVerification(user, { url: `${window.location.origin}/dashboard` }).catch(() => { });
       startOnboarding(user.uid);
-      router.replace("/dashboard");
+      router.replace("/verify-email");
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Something went wrong. Please try again.";
-      setError(message.replace("Firebase: ", ""));
+      setError(signUpError(err));
       setSubmitting(false);
     }
   }
@@ -79,10 +91,17 @@ export default function RegisterForm() {
       </div>
 
       {error && (
-        <div className="mb-4 rounded-2xl bg-red-50 p-3 text-sm text-red-600 border border-red-200">
+        <div role="alert" className="mb-4 rounded-2xl bg-red-50 p-3 text-sm text-red-600 border border-red-200">
           {error}
+          {error.startsWith("An account with this email") && (
+            <Link href="/login" className="mt-1 block font-semibold text-brand-dark underline">
+              Go to log in
+            </Link>
+          )}
         </div>
       )}
+
+      <GoogleButton showTerms />
 
       <form onSubmit={handleSubmit} className="space-y-4 animate-fade-up [animation-delay:120ms]">
         <div>
@@ -207,7 +226,7 @@ export default function RegisterForm() {
         >
           {submitting ? "Creating account…" : "Create account"}
           {!submitting && (
-            <ArrowRight size={18} className="transition-transform group-hover:translate-x-1"/>
+            <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
           )}
         </Button>
       </form>
