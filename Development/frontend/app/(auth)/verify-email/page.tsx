@@ -11,7 +11,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/Button";
 
 export default function VerifyEmailPage() {
-    const { user, loading, refreshUser } = useAuth();
+    const { user, loading } = useAuth();
     const router = useRouter();
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
@@ -27,8 +27,9 @@ export default function VerifyEmailPage() {
             await auth.currentUser?.reload();
             if (auth.currentUser?.emailVerified) {
                 clearInterval(timer);
-                await auth.currentUser.getIdToken(true);
-                router.replace("/dashboard");
+                sessionStorage.setItem("cg-email-verified", "1");
+                await signOut(auth);
+                router.replace("/login");
             }
         }, 3000);
         return () => clearInterval(timer);
@@ -44,10 +45,11 @@ export default function VerifyEmailPage() {
         setError("");
         setMessage("");
         setChecking(true);
-        await refreshUser();
+        await auth.currentUser?.reload();
         if (auth.currentUser?.emailVerified) {
-            await auth.currentUser.getIdToken(true);
-            router.replace("/dashboard");
+            sessionStorage.setItem("cg-email-verified", "1");
+            await signOut(auth);
+            router.replace("/login");
             return;
         }
         setError("Your email isn't confirmed yet. Open the link in the email we sent, then try again.");

@@ -57,9 +57,10 @@ export default function ResetPasswordForm() {
                         return;
                     }
                     if (confirming) {
-                        await result.user.getIdToken(true);
                         setStatus("verified");
-                        setTimeout(() => router.replace("/dashboard"), 1500);
+                        sessionStorage.setItem("cg-email-verified", "1");
+                        await signOut(auth);
+                        setTimeout(() => router.replace("/login"), 1500);
                         return;
                     }
                     setEmail(result.user.email ?? address);
@@ -72,9 +73,9 @@ export default function ResetPasswordForm() {
             applyActionCode(auth, code)
                 .then(async () => {
                     setStatus("verified");
-                    await auth.currentUser?.reload();
-                    await auth.currentUser?.getIdToken(true);
-                    setTimeout(() => router.replace("/dashboard"), 1500);
+                    sessionStorage.setItem("cg-email-verified", "1");
+                    if (auth.currentUser) await signOut(auth);
+                    setTimeout(() => router.replace("/login"), 1500);
                 })
                 .catch(() => setStatus("invalid"));
             return;
@@ -128,7 +129,7 @@ export default function ResetPasswordForm() {
                     <CircleCheck size={28} />
                 </span>
                 <h1 className="mt-4 font-display text-2xl font-bold text-brand-dark">Email confirmed</h1>
-                <p role="status" className="mt-2 text-sm text-slate-500">Thanks. Taking you to your dashboard…</p>
+                <p role="status" className="mt-2 text-sm text-slate-500">Thanks. Taking you to your log in...</p>
                 <Link
                     href="/dashboard"
                     className="group mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-dark px-6 font-semibold text-white hover:bg-brand"

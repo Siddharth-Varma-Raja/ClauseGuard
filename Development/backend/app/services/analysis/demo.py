@@ -229,7 +229,7 @@ def _clause_to_dict(clause, ctx: LeaseContext) -> dict[str, Any]:
 
     return {**base, "title": TITLES.get(best_topic, best_topic.title()), "status": best["uiStatus"],
             "explanation": best["explanation"],
-            "reason": f"Rule {best['rule_id']} ({best['basis']}, {best['rule_status']}). Topic guessed by {classifier}." + _evidence(clause.text, best_topic),
+            "reason": _why(clause.text, best_topic, best, classifier),
             "nextSteps": best["next_steps"],
             "sources": _sources(best["citation"], best["basis"], best["rule_status"])}
 
@@ -264,6 +264,57 @@ def analyse_text(text: str, file_name: str = "lease") -> dict[str, Any]:
         # extra fields the frontend can ignore; useful for the demo and the docs
         "engine": {"classifier": classifier_name(), "rulesStatus": "draft", "lawVersion": get_engine().law_version},
     }
+
+
+_NUMBERING = re.compile(r"^\s*(?:clause\s+)?\d+(?:\.\d+)*[.)]?\s+", re.I)
+
+
+def _window(text: str, start: int, end: int, before: int = 30, after: int = 30) -> str:
+    """The clause words around [start:end], cut at word edges and marked with ... where text was left out."""
+    a, b = max(0, start - before), min(len(text), end + after)
+    if a > 0:
+        space = text.find(" ", a, start)
+        a = space + 1 if space != -1 else start
+    if b < len(text):
+        space = text.rfind(" ", end, b)
+        b = space if space != -1 else end
+    quote = text[a:b].strip()
+    return ("..." if a > 0 else "") + (quote + "..." if b < len(text) else quote.rstrip(" .;,"))
+
+
+def _trigger_span(text: str, topic: str) -> tuple[int, int] | None:
+    """Where in the text the topic's trigger words are (used when a rule did not say which words it matched)."""
+    patterns = []
+    if topic == "access":
+        from rules_engine.extract import NO_NOTICE
+        patterns += [re.compile(p, re.I) for p in NO_NOTICE]
+    if topic in TRIGGERS:
+        patterns.append(TRIGGERS[topic])
+    for rx in patterns:
+        m = rx.search(text)
+        if m:
+            return m.start(), m.end()
+    return None
+
+
+def _quote(text: str, topic: str, matched: str | None) -> str:
+    """A short quote of the clause's own words that triggered the rule: the matched words and a little around them.
+    It is kept short on purpose: the lease chat sends this text to the model, and whole clauses are never sent."""
+    body = " ".join(_NUMBERING.sub("", text, count=1).split())
+    i = body.lower().find(" ".join(matched.split()).lower()) if matched else -1
+    if i >= 0:
+        return _window(body, i, i + len(matched))
+    span = _trigger_span(body, topic)
+    return _window(body, span[0], span[1], before=10, after=70) if span else ""
+
+
+def _why(text: str, topic: str, best: dict[str, Any], classifier: str) -> str:
+    """Plain-English reason shown under 'Why it was flagged'. Rules without a flag_reason keep the older wording."""
+    phrase = best.get("flag_reason")
+    if not phrase:
+        return f"Rule {best['rule_id']} ({best['basis']}, {best['rule_status']}). Topic guessed by {classifier}." + _evidence(text, topic)
+    quote = _quote(text, topic, (best.get("extracted") or {}).get("quote"))
+    return f"The clause says \u201c{quote}\u201d, which {phrase}." if quote else f"This clause {phrase}."
 
 
 def _evidence(text: str, topic: str) -> str:
