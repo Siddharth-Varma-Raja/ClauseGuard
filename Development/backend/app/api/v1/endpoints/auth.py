@@ -1,7 +1,9 @@
 from datetime import datetime, timezone
+from urllib.parse import parse_qs, urlparse
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, EmailStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -13,9 +15,23 @@ from app.core.rate_limit import limiter
 from app.database import get_db
 from app.models.user import AuditLog, User, UserRole
 from app.schemas.user import MessageResponse, RegisterRequest, UserResponse
+from app.services.email_sender import send_password_reset_email as deliver_reset_email
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 _bearer = HTTPBearer()
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+def _build_custom_reset_link(email: str) -> str:
+    """Rewrites Firebase's default action URL to clauseguard.ie while keeping the valid oobCode."""
+    firebase_link = send_password_reset_email(email)
+    oob_code = parse_qs(urlparse(firebase_link).query).get("oobCode", [None])[0]
+    if not oob_code:
+        raise ValueError("Firebase did not return an oobCode.")
+    return f"https://clauseguard.ie/reset-password?mode=resetPassword&oobCode={oob_code}"
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
@@ -102,38 +118,26 @@ async def logout(
 @limiter.limit(settings.rate_limit_auth)
 async def forgot_password(
     request: Request,
-    email: str,
+    body: ForgotPasswordRequest,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ) -> MessageResponse:
-    result = await db.execute(select(User).where(User.email == email))
+    result = await db.execute(select(User).where(User.email == body.email))
     user: User | None = result.scalar_one_or_none()
 
     if user:
         try:
-            link = send_password_reset_email(email)
+            reset_link = await run_in_threadpool(_build_custom_reset_link, body.email)
         except Exception:
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail="Unable to generate reset link. Try again later.",
             )
 
+        background_tasks.add_task(deliver_reset_email, body.email, reset_link)
+
         db.add(
             AuditLog(
                 actor_uid=user.firebase_uid,
                 action="PASSWORD_RESET_REQUESTED",
-                resource=f"user:{user.firebase_uid}",
-                ip_address=_client_ip(request),
-            )
-        )
-        await db.commit()
-
-    return MessageResponse(
-        message="If an account with that email exists, a reset link has been sent."
-    )
-
-
-def _client_ip(request: Request) -> str:
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+                resource
