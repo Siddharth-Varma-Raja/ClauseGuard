@@ -24,10 +24,14 @@ def money_cents_after(text: str, keyword: str) -> int | None:
     i = text.lower().find(keyword.lower())
     if i < 0:
         return None
-    m = re.search(r"(?:€|EUR\s?)\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?", text[i:], re.I)
+    m = re.search(
+        r"(?:€|EUR\s?)\s?(\d{1,3}(?:[,.]\d{3})+|\d+)(?:[.,](\d{1,2})(?!\d))?",
+        text[i:],
+        re.I,
+    )
     if not m:
         return None
-    euros = int(m.group(1).replace(",", ""))
+    euros = int(re.sub(r"[,.]", "", m.group(1)))
     cents = int((m.group(2) or "0").ljust(2, "0"))
     return euros * 100 + cents
 
@@ -67,8 +71,8 @@ NO_NOTICE = [
 ENTRY_WORDS = r"\b(?:enter|entry|inspect|inspection|access)\b"
 
 
-
 NOT_ACCESS = r"(?:arrears|forfeit|re-?enter|re-?entry|liquidation|bankrupt|insolven)"
+
 
 def entry_without_notice(text: str) -> bool:
     # Entry in an emergency without notice is normal and allowed, so do not flag it.
@@ -82,8 +86,6 @@ def entry_without_notice(text: str) -> bool:
     sentences = re.split(r"(?<=[.;])\s+(?=[A-Z(0-9])", text)
     return any(re.search(ENTRY_WORDS, s, re.I) and any(re.search(p, s, re.I) for p in NO_NOTICE)
                for s in sentences)
-
-
 
 
 def rent_review_months(text: str) -> float | None:

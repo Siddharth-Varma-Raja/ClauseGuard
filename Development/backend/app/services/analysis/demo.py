@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from language_stream.classifier import KEYWORD_NAME, classifier_name, classify as _classify
@@ -35,7 +35,7 @@ TRIGGERS = {
     "deposit": re.compile(r"\bdeposit\b", re.I),
     "access": re.compile(r"\b(?:enter|entry|inspect|inspection)\b", re.I),
     "termination": re.compile(r"\b(?:terminat\w*|end the tenancy|ending the tenancy)\b", re.I),
-        "rent_review": re.compile(
+    "rent_review": re.compile(
         r"\brent\b[^.]{0,60}\b(?:review|reviewed|revised|revision|increase|increased)\b"
         r"|\b(?:review|revise|revision|increase)\w*\b[^.]{0,40}\brent\b", re.I),
 }
@@ -48,6 +48,7 @@ def rule_topics(text: str, classifier_topic: str) -> list[str]:
         topics.append(RULE_TOPIC[classifier_topic])
     topics += [t for t, rx in TRIGGERS.items() if rx.search(text) and t not in topics]
     return topics
+
 
 TITLES = {
     "deposit": "Deposit", "notice_period": "Notice period", "rent_review": "Rent review",
@@ -72,19 +73,103 @@ def classify(text: str) -> tuple[str, str]:
 
 
 # ---- lease-level facts (optional; None when not found) -------------------------------------
-_EURO = r"€\s?([\d,]+(?:\.\d{1,2})?)"
-_RENT = re.compile(r"\brent\b[^€\n]{0,60}" + _EURO + r"[^\n]{0,30}?(?:per month|monthly|a month|each month|/\s?month)", re.I)
+_EURO = r"(?:€|EUR\s?)\s?(\d{1,3}(?:[,.]\d{3})+|\d+)(?:[.,](\d{1,2})(?!\d))?"
+_RENT_BEFORE = re.compile(r"\bmonthly\s+rent\b[^€\n]{0,40}" + _EURO, re.I)
+_RENT_AFTER = re.compile(
+    r"\brent\b[^€\n]{0,60}" + _EURO + r"[^\n]{0,30}?(?:per month|monthly|a month|each month|/\s?month|pcm)",
+    re.I,
+)
 _DEPOSIT = re.compile(r"\bdeposit\b[^€\n]{0,60}" + _EURO, re.I)
+
+_MONTHS = {
+    "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3,
+    "apr": 4, "april": 4, "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7,
+    "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9,
+    "oct": 10, "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
+}
+_DATE_TOKEN = (
+    r"(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}"
+    r"|\d{4}-\d{1,2}-\d{1,2}"
+    r"|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4})"
+)
+_START_DATE = re.compile(
+    r"(?:commenc(?:e|es|ing|ement(?:\s+date)?)|begin(?:s|ning)?|start(?:s|ing|\s+date)?|tenancy\s+(?:begins|starts|commences))\s*(?:on|:|from)?\s*(" + _DATE_TOKEN + r")",
+    re.I,
+)
+_END_DATE = re.compile(
+    r"(?:end(?:s|ing|\s+date)?|expir(?:e|es|ing|y)|terminat(?:e|es|ing)|until|to)\s*(?:on|:)?\s*(" + _DATE_TOKEN + r")",
+    re.I,
+)
+_TERM_EXPLICIT = re.compile(
+    r"(?:fixed\s+term|term\s+of|period\s+of|duration\s+of|for\s+a\s+term\s+of)\s+(\d{1,2})\s*(months?|years?)",
+    re.I,
+)
 
 
 def _cents(match: re.Match | None) -> int | None:
     if not match:
         return None
-    return round(float(match.group(1).replace(",", "")) * 100)
+    euros = int(re.sub(r"[,.]", "", match.group(1)))
+    cents = int((match.group(2) or "0").ljust(2, "0"))
+    return euros * 100 + cents
 
 
-def lease_facts(text: str) -> dict[str, int | None]:
-    return {"monthly_rent_cents": _cents(_RENT.search(text)), "deposit_cents": _cents(_DEPOSIT.search(text))}
+def _parse_date(raw: str) -> date | None:
+    s = raw.strip()
+    m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})$", s)
+    if m:
+        try:
+            return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            return None
+    m = re.match(r"^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$", s)
+    if m:
+        day, month, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if year < 100:
+            year += 2000
+        try:
+            return date(year, month, day)
+        except ValueError:
+            return None
+    m = re.match(r"^(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([A-Za-z]+)\s+(\d{4})$", s)
+    if m:
+        month = _MONTHS.get(m.group(2).lower())
+        if month:
+            try:
+                return date(int(m.group(3)), month, int(m.group(1)))
+            except ValueError:
+                return None
+    return None
+
+
+def lease_facts(text: str) -> dict[str, Any]:
+    rent_match = _RENT_BEFORE.search(text) or _RENT_AFTER.search(text)
+
+    start_date: date | None = None
+    end_date: date | None = None
+    m_start = _START_DATE.search(text)
+    if m_start:
+        start_date = _parse_date(m_start.group(1))
+        m_end = _END_DATE.search(text[m_start.end():m_start.end() + 120])
+        if m_end:
+            end_date = _parse_date(m_end.group(1))
+
+    term_months: int | None = None
+    m_term = _TERM_EXPLICIT.search(text)
+    if m_term:
+        n = int(m_term.group(1))
+        term_months = n * 12 if m_term.group(2).lower().startswith("year") else n
+    elif start_date and end_date and end_date > start_date:
+        months = (end_date.year - start_date.year) * 12 + (end_date.month - start_date.month)
+        if months > 0:
+            term_months = months
+
+    return {
+        "monthly_rent_cents": _cents(rent_match),
+        "deposit_cents": _cents(_DEPOSIT.search(text)),
+        "tenancy_start": start_date.isoformat() if start_date else None,
+        "term_months": term_months,
+    }
 
 
 # ---- clause conversion ---------------------------------------------------------------------
@@ -171,8 +256,8 @@ def analyse_text(text: str, file_name: str = "lease") -> dict[str, Any]:
         "counts": counts,
         "monthlyRentCents": facts["monthly_rent_cents"],
         "depositCents": facts["deposit_cents"],
-        "tenancyStart": None,
-        "termMonths": None,
+        "tenancyStart": facts["tenancy_start"],
+        "termMonths": facts["term_months"],
         "pageCount": len(pages),
         "clauses": clauses,
         "actionList": action_list,
