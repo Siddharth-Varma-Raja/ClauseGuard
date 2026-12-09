@@ -23,6 +23,10 @@ export default function LoginForm() {
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has("reset")) setIslogin(false);
+    if (sessionStorage.getItem("cg-email-verified")) {
+      sessionStorage.removeItem("cg-email-verified");
+      setSuccess("Your email is confirmed. Log in to continue.");
+    }
   }, []);
   const [submitting, setSubmitting] = useState(false);
 

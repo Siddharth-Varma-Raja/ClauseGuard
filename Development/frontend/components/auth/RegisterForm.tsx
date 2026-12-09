@@ -72,7 +72,7 @@ export default function RegisterForm() {
     try {
       const { user } = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(user, { displayName: name });
-      await sendEmailVerification(user, { url: `${window.location.origin}/dashboard` }).catch(() => { });
+      await sendEmailVerification(user, { url: `${window.location.origin}/login` }).catch(() => { });
       startOnboarding(user.uid);
       router.replace("/verify-email");
     } catch (err: unknown) {
