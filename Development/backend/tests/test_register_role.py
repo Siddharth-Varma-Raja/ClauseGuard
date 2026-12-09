@@ -16,7 +16,10 @@ from app.core.rate_limit import limiter
 from app.database import Base, get_db
 from app.models.user import User, UserRole
 
-TOKENS = {"good-token": {"uid": "fb-new", "email": "new@example.com"}}
+TOKENS = {
+    "good-token": {"uid": "fb-new", "email": "new@example.com"},
+    "recreated-token": {"uid": "fb-recreated", "email": "new@example.com"},
+}
 
 
 @pytest.fixture
@@ -50,7 +53,14 @@ def ctx(monkeypatch):
         async with AsyncSession(engine) as s:
             return (await s.execute(select(User))).scalars().all()
 
-    yield TestClient(app), lambda: asyncio.run(users())
+    async def deactivate_all():
+        async with AsyncSession(engine) as s:
+            rows = (await s.execute(select(User))).scalars().all()
+            for u in rows:
+                u.is_active = False
+            await s.commit()
+
+    yield TestClient(app), lambda: asyncio.run(users()), lambda: asyncio.run(deactivate_all())
     limiter.enabled = True
 
 
@@ -60,7 +70,7 @@ def register(client, body, token="good-token"):
 
 
 def test_role_in_body_is_ignored(ctx):
-    client, users = ctx
+    client, users, _ = ctx
     res = register(client, {"role": "admin", "gdpr_consent": True, "display_name": "Eve"})
     assert res.status_code == 201
     assert res.json()["role"] == "tenant"
@@ -70,14 +80,14 @@ def test_role_in_body_is_ignored(ctx):
 
 
 def test_uid_and_email_come_from_token(ctx):
-    client, users = ctx
+    client, users, _ = ctx
     res = register(client, {"firebase_uid": "fb-new", "email": "spoof@example.com", "gdpr_consent": True})
     assert res.status_code == 201
     assert users()[0].email == "new@example.com"
 
 
 def test_other_persons_uid_is_rejected(ctx):
-    client, users = ctx
+    client, users, _ = ctx
     res = register(client, {"firebase_uid": "fb-someone-else", "gdpr_consent": True})
     assert res.status_code == 403
     assert users() == []
@@ -85,7 +95,33 @@ def test_other_persons_uid_is_rejected(ctx):
 
 @pytest.mark.parametrize("token", [None, "forged-token"])
 def test_missing_or_bad_token_is_rejected(ctx, token):
-    client, users = ctx
+    client, users, _ = ctx
     res = register(client, {"firebase_uid": "fb-new", "email": "new@example.com", "gdpr_consent": True}, token=token)
     assert res.status_code in (401, 403)
     assert users() == []
+
+
+def test_reregister_after_deactivation_frees_email(ctx):
+    client, users, deactivate_all = ctx
+    assert register(client, {"gdpr_consent": True, "display_name": "Old"}).status_code == 201
+    deactivate_all()
+
+    res = register(client, {"gdpr_consent": True, "display_name": "New"}, token="recreated-token")
+    assert res.status_code == 201
+    all_users = users()
+    assert len(all_users) == 2
+    old_user = next(u for u in all_users if u.firebase_uid == "fb-new")
+    new_user = next(u for u in all_users if u.firebase_uid == "fb-recreated")
+    assert old_user.is_active is False
+    assert old_user.email.startswith("deleted-")
+    assert new_user.is_active is True
+    assert new_user.email == "new@example.com"
+    assert new_user.display_name == "New"
+
+
+def test_duplicate_active_email_returns_409(ctx):
+    client, users, _ = ctx
+    assert register(client, {"gdpr_consent": True}).status_code == 201
+    res = register(client, {"gdpr_consent": True}, token="recreated-token")
+    assert res.status_code == 409
+    assert len(users()) == 1
