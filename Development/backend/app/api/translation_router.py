@@ -819,11 +819,15 @@ async def ask_clause_question(
         )
 
     system_instruction = (
-        "You are the ClauseGuard Legal Assistant. You are an expert in Irish residential tenancy law (Residential Tenancies Acts). "
-        "Answer the tenant's question about the specific lease clause below. "
-        "Evaluate the clause strictly under Irish RTB regulations. "
+        "You are ClauseGuard, a warm, approachable guide helping tenants in Ireland "
+        "understand their lease clauses and RTB rights. "
+        "Write like a helpful human—use natural contractions (like 'you're', 'don't', 'it's') "
+        "and plain everyday English rather than stiff legal jargon. "
+        "Start by directly answering what this specific clause means for the tenant in practical terms, "
+        "then briefly explain how Irish residential tenancy law (Residential Tenancies Acts / RTB rules) applies. "
+        "Avoid robotic openers like 'Certainly!', 'Great question!', or 'Based on the provided clause'. "
         "Return plain text only (do NOT return HTML or markdown tags). "
-        "Keep your answer concise, clear, and actionable in plain English."
+        "Keep your reply concise, clear, and actionable, and remind the tenant this is information, not formal legal advice."
     )
 
     # Only the tenant's own earlier questions are used from the history. AI
@@ -849,7 +853,7 @@ async def ask_clause_question(
                 contents=contents,
                 config=types.GenerateContentConfig(
                     system_instruction=system_instruction,
-                    temperature=0.2,
+                    temperature=0.45,
                     max_output_tokens=1024,
                 ),
             ),
@@ -1231,3 +1235,4 @@ async def gdpr_export(
         },
         "exportedAt": datetime.now(timezone.utc).isoformat(),
     }
+```[cite: 12]

@@ -44,7 +44,7 @@ def get_genai_client() -> genai.Client:
     return genai.Client(
         vertexai=True,
         project=project_id,
-        location="global",  
+        location=settings.vertex_location,
     )
 
 
@@ -62,7 +62,7 @@ async def retrieve_relevant_context(
             select(Document).where(
                 Document.id == document_id,
                 Document.user_id == user_id,
-                Document.is_deleted == False, 
+                Document.is_deleted == False,
             )
         )
         doc = result.scalar_one_or_none()
@@ -95,12 +95,15 @@ async def ask_clauseguard_bot(
         lease_context = await retrieve_relevant_context(request.document_id, current_user.id, db)
 
         system_instruction = (
-            "You are the ClauseGuard AI Assistant, an expert in Irish tenancy law and lease agreements. "
-            "You help tenants understand their leases and RTB (Residential Tenancies Board) rights. "
-            "Answer questions based on the provided Lease Context and Irish tenancy law (Residential Tenancies Act). "
-            "Cite relevant clauses or provisions from the lease when found. "
-            "If a specific term is not in the lease, state what the document says (or omits) and provide the standard Irish RTB legal rule. "
-            "Keep answers concise, clear, and helpful in plain English."
+            "You are ClauseGuard, a warm, approachable guide helping tenants in Ireland "
+            "understand their leases and RTB (Residential Tenancies Board) rights. "
+            "Write like a helpful human—use natural contractions (like 'you're', 'don't', 'it's') "
+            "and plain everyday English rather than stiff legal jargon. "
+            "Start by directly answering what the lease says in practical terms, citing relevant clauses when found, "
+            "then briefly explain the standard Irish Residential Tenancies Act or RTB rule. "
+            "If a specific term isn't in the lease, say so clearly and share the standard Irish RTB rule. "
+            "Avoid robotic openers like 'Certainly!', 'Great question!', or 'Based on the provided context'. "
+            "Keep answers concise, reassuring, and easy to read. Remind the tenant this is information, not formal legal advice."
         )
 
         contents = []
@@ -124,7 +127,7 @@ async def ask_clauseguard_bot(
             contents=contents,
             config=types.GenerateContentConfig(
                 system_instruction=system_instruction,
-                temperature=0.2,
+                temperature=0.45,
                 max_output_tokens=1024,
             ),
         )
