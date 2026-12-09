@@ -19,7 +19,7 @@ import {
   Signature,
   X,
 } from "lucide-react";
-import { askAboutClause, askAboutLease, errorMessage } from "@/lib/api";
+import { ApiError, askAboutClause, askAboutLease, errorMessage } from "@/lib/api";
 import type { ChatMessage, Clause } from "@/lib/notice-types";
 import { STATUS } from "@/lib/status";
 import { cn } from "@/lib/cn";
@@ -76,6 +76,7 @@ export default function AskClauseGuard({
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [limitReached, setLimitReached] = useState("");
   const [copied, setCopied] = useState(-1);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -132,7 +133,7 @@ export default function AskClauseGuard({
 
   async function ask(text: string) {
     const trimmed = text.trim();
-    if (!trimmed || sending) return;
+    if (!trimmed || sending || limitReached) return;
 
     const history = messages;
     const about = reference ? { id: reference.id, number: reference.number, title: reference.title } : undefined;
@@ -150,7 +151,11 @@ export default function AskClauseGuard({
     } catch (err) {
       setMessages(history);
       setQuestion(trimmed);
-      setError(errorMessage(err, "We couldn't get an answer. Please try again."));
+      if (err instanceof ApiError && err.status === 429) {
+        setLimitReached(errorMessage(err, "You've reached today's question limit. You can ask again tomorrow."));
+      } else {
+        setError(errorMessage(err, "We couldn't get an answer. Please try again."));
+      }
     } finally {
       setSending(false);
     }
@@ -246,7 +251,8 @@ export default function AskClauseGuard({
                     <button
                       type="button"
                       onClick={() => ask(text)}
-                      className="group flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl border border-line bg-white p-2.5 text-left text-sm font-medium text-brand-dark shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md"
+                      disabled={!!limitReached}
+                      className="group flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl border border-line bg-white p-2.5 text-left text-sm font-medium text-brand-dark shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-sm"
                     >
                       <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand transition-colors group-hover:bg-brand group-hover:text-white">
                         <Icon size={17} aria-hidden />
@@ -322,6 +328,11 @@ export default function AskClauseGuard({
           }}
           className="border-t border-line bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
+          {limitReached && (
+            <p role="alert" className="mb-2 animate-fade-in rounded-xl border border-warn-line bg-warn-bg p-2.5 text-sm text-ink">
+              {limitReached}
+            </p>
+          )}
           {error && (
             <p role="alert" className="mb-2 animate-fade-in rounded-xl border border-bad-line bg-bad-bg p-2.5 text-sm text-bad">
               {error}
@@ -362,6 +373,7 @@ export default function AskClauseGuard({
                 ref={inputRef}
                 rows={1}
                 value={question}
+                disabled={!!limitReached}
                 maxLength={MAX_QUESTION_LENGTH}
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={(e) => {
@@ -370,13 +382,13 @@ export default function AskClauseGuard({
                     ask(question);
                   }
                 }}
-                placeholder={reference ? `Ask about clause ${reference.number}…` : "Ask about your lease…"}
+                placeholder={limitReached ? "Daily limit reached" : reference ? `Ask about clause ${reference.number}…` : "Ask about your lease…"}
                 className="field-sizing-content max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2.5 text-sm"
                 style={{ outline: "none" }}
               />
               <button
                 type="submit"
-                disabled={sending || !question.trim()}
+                disabled={sending || !question.trim() || !!limitReached}
                 aria-label="Send question"
                 className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-gradient-to-br from-brand to-brand-dark text-white shadow-md transition-all hover:scale-105 disabled:cursor-not-allowed disabled:from-line disabled:to-line disabled:text-mute disabled:shadow-none disabled:hover:scale-100 max-sm:size-11"
               >
