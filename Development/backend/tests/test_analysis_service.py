@@ -28,11 +28,12 @@ def test_emergency_entry_is_not_flagged():
     r = analyse_text("The Landlord may enter the property without notice in an emergency.")
     assert r["clauses"][0]["status"] != "amber"
 
-def test_reason_shows_matched_phrase():
+def test_reason_quotes_the_clause_and_says_what_is_wrong():
     r = analyse_text("The Landlord may enter the property at any time without prior notice.")
     reason = r["clauses"][0]["reason"]
-    assert "Matched:" in reason
-    assert "without prior notice" in reason
+    assert reason.startswith("The clause says \u201c") and "without prior notice" in reason
+    assert reason.endswith("which lets the landlord enter without notice.")
+    assert "The Landlord may enter the property" not in reason
 
 
 def test_forfeiture_clause_is_not_flagged_as_entry():
