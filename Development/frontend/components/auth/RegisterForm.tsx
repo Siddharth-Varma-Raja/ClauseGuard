@@ -101,7 +101,7 @@ export default function RegisterForm() {
         </div>
       )}
 
-      <GoogleButton showTerms />
+      <GoogleButton />
 
       <form onSubmit={handleSubmit} className="space-y-4 animate-fade-up [animation-delay:120ms]">
         <div>

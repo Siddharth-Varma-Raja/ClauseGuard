@@ -43,7 +43,7 @@ export default function GoogleButton({ showTerms = false }: { showTerms?: boolea
                 disabled={busy}
                 className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-2xl border border-line bg-white px-4 font-semibold text-ink shadow-sm transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60"
             >
-                <img src="/google.svg" alt="" className="-my-1 size-8" />
+                <img src="/google.svg" alt="" className="-mx-2.5 size-11" />
                 {busy ? "Opening Google…" : "Continue with Google"}
             </button>
 
