@@ -56,6 +56,15 @@ def revoke_refresh_tokens(firebase_uid: str) -> None:
     token_cache.delete_where(lambda claims: claims.get("uid") == firebase_uid)
 
 
+def delete_firebase_user(firebase_uid: str) -> None:
+    """Delete a Firebase Auth user and clear any cached tokens."""
+    token_cache.delete_where(lambda claims: claims.get("uid") == firebase_uid)
+    try:
+        firebase_auth.delete_user(firebase_uid)
+    except firebase_auth.UserNotFoundError:
+        pass
+
+
 def get_firebase_user(firebase_uid: str) -> firebase_auth.UserRecord:
     return firebase_auth.get_user(firebase_uid)
 
