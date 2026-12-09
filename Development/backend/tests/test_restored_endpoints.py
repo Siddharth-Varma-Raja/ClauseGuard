@@ -244,7 +244,10 @@ def test_delete_account_wipes_files_and_revokes_tokens(ctx):
     assert ctx.client.delete("/api/me").status_code == 204
     assert ctx.deleted == ["documents/user-1/1.txt"]
     assert ctx.revoked == ["fb-1"]
-    assert ctx.query(select(User).where(User.id == "user-1"))[0].is_active is False
+    user = ctx.query(select(User).where(User.id == "user-1"))[0]
+    assert user.is_active is False
+    assert user.email != "tenant@example.com"
+    assert user.display_name is None
 
 
 # ── Preferences ───────────────────────────────────────────────────────────────
