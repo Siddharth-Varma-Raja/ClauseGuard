@@ -55,7 +55,6 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
   const currentVersion = versions[versionIndex];
   const [emailIds, setEmailIds] = useState<string[]>([]);
   const [emailOpen, setEmailOpen] = useState(false);
-  const [emailToast, setEmailToast] = useState(0);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const { user } = useAuth();
@@ -204,14 +203,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
   function toggleEmail(clause: Clause) {
     const adding = !emailIds.includes(clause.id);
     setEmailIds(adding ? [...emailIds, clause.id] : emailIds.filter((id) => id !== clause.id));
-    setEmailToast(adding ? emailIds.length + 1 : 0);
   }
-
-  useEffect(() => {
-    if (!emailToast) return;
-    const timer = setTimeout(() => setEmailToast(0), 5000);
-    return () => clearTimeout(timer);
-  }, [emailToast]);
 
   function markEmailSent(sent: Clause[]) {
     setRaised(saveRaised(analysis.id, sent));
@@ -852,29 +844,6 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
               {emailIds.length > 0 ? `Open email (${emailIds.length})` : "Write the email"}
             </button>
           </div>
-        </div>
-      )}
-
-      {emailToast > 0 && !emailOpen && (
-        <div
-          role="status"
-          className="fixed inset-x-4 top-[4.75rem] z-[70] mx-auto flex max-w-md animate-pop-in items-center gap-3 rounded-2xl bg-brand-dark py-2 pl-4 pr-2 text-sm text-white shadow-xl md:bottom-6 md:top-auto lg:hidden"
-        >
-          <Check size={17} className="shrink-0" aria-hidden />
-          <span className="min-w-0 flex-1">
-            Added to email <b>({emailToast})</b>
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setEmailToast(0);
-              setSheetOpen(false);
-              openEmail();
-            }}
-            className="h-[45px] shrink-0 cursor-pointer rounded-xl bg-white px-4 font-semibold text-brand-dark transition hover:bg-brand-soft active:scale-95"
-          >
-            View email
-          </button>
         </div>
       )}
 
