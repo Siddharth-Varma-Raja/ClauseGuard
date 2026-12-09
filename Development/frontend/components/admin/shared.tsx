@@ -1,4 +1,6 @@
 import type { LucideIcon } from "lucide-react";
+import type { RiskLevel } from "@/lib/notice-types";
+import { RISK_TONE, riskTag } from "@/lib/risk";
 
 export function score(value: number | null | undefined) {
   return value == null ? "–" : value.toFixed(2);
@@ -47,4 +49,8 @@ export function TopicChip({ label, strong = false }: { label: string; strong?: b
       {label}
     </span>
   );
+}
+
+export function RiskChip({ value }: { value: RiskLevel }) {
+  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold ring-1 ${RISK_TONE[value]}`}>{riskTag(value)}</span>;
 }

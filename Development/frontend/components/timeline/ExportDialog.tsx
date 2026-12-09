@@ -194,7 +194,7 @@ export default function ExportDialog({
                 </span>
               </button>
               {picking && (
-                <ul className="mt-2 max-h-52 space-y-1 overflow-y-auto">
+                <ul className="mt-2 max-h-52 animate-fade-up space-y-1 overflow-y-auto">
                   {events.map((event) => {
                     const on = chosen.has(event.id);
                     return (

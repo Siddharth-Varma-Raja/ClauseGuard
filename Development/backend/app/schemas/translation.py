@@ -40,16 +40,21 @@ class SourceItem(CamelBaseModel):
     note: str | None = None
 
 
+RiskChoice = Literal["high", "medium", "low", "info"]
+
 class CorrectionOut(CamelBaseModel):
     id: str
-    topic: str
+    topic: str | None = None               # None when the tenant only suggested a different risk level
+    suggested_risk: RiskChoice | None = None
     note: str | None = None
     status: Literal["pending", "approved", "rejected"]
     created_at: str
 
 
 class TopicCorrectionRequest(CamelBaseModel):
-    topic: str
+    # At least one of topic and suggestedRisk is needed.
+    topic: str | None = None
+    suggested_risk: str | None = None      # "high", "medium", "low" or "info"
     note: str | None = Field(default=None, max_length=1000)
 
 

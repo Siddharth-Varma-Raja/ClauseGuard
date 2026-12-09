@@ -28,9 +28,9 @@ export default function NextUp({
         <button
           type="button"
           onClick={onAdd}
-          className="mt-4 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-brand-dark transition hover:bg-brand-soft"
+          className="mt-4 inline-flex h-9 cursor-pointer max-sm:h-11 items-center gap-1.5 rounded-full bg-white px-4 text-[13px] font-semibold text-brand-dark transition hover:bg-brand-soft"
         >
-          <Plus size={15} aria-hidden />
+          <Plus size={15} />
           Add date
         </button>
       </section>
@@ -50,7 +50,7 @@ export default function NextUp({
           onClick={() => onRemind(event)}
           className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 text-[12.5px] font-semibold text-brand-dark transition hover:bg-brand-soft sm:inline-flex"
         >
-          <BellRing size={14} aria-hidden />
+          <BellRing size={14} />
           Remind me
         </button>
       </div>
@@ -70,7 +70,7 @@ export default function NextUp({
           type="button"
           onClick={() => onRemind(event)}
           aria-label={`Remind me about "${event.title}"`}
-          className="ml-auto grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-brand-dark sm:hidden"
+          className="ml-auto grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-brand-dark sm:hidden"
         >
           <BellRing size={17} />
         </button>

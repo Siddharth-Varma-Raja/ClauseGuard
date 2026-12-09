@@ -8,6 +8,8 @@ import { errorMessage, getNotice } from "@/lib/api";
 import type { Notice } from "@/lib/notice-types";
 import type { NoticeLease } from "@/components/notices/LeasePicker";
 import ResultHero from "@/components/notices/ResultHero";
+import PageTour from "@/components/PageTour";
+import { NOTICE_RESULT_TOUR } from "@/lib/tours";
 import CheckList from "@/components/notices/CheckList";
 import KeyDates from "@/components/notices/KeyDates";
 import NextSteps from "@/components/notices/NextSteps";
@@ -74,13 +76,13 @@ export default function NoticeResultPage() {
     : [];
   const active = Math.max(0, tabs.findIndex((item) => item.key === tab));
   const hasSide = !!notice && (notice.keyDates.length > 0 || notice.nextSteps.length > 0);
-  const shownOnPhone = (key: Tab) => (tab === key ? "flex" : "hidden lg:flex");
+  const shownOnPhone = (key: Tab) => (tab === key ? "flex animate-fade-up" : "hidden animate-fade-up lg:flex");
 
   return (
     <div className="-m-5 min-h-screen bg-[#eaf1f2] p-4 sm:p-6 md:-m-8 md:p-8">
       <div className="mx-auto flex max-w-[1240px] flex-col lg:min-h-[calc(100dvh-4rem)]">
         <div className="mb-3 flex items-center justify-between gap-4">
-          <Link href="/notices" className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
+          <Link href="/notices" className="inline-flex min-h-9 max-sm:min-h-11 items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
             <ArrowLeft size={16} aria-hidden />
             Back to notices
           </Link>
@@ -107,11 +109,12 @@ export default function NoticeResultPage() {
           </section>
         ) : (
           <>
+            <PageTour tourId="notice-result" steps={NOTICE_RESULT_TOUR} />
             <ResultHero notice={notice} address={lease?.address} />
 
             {tabs.length > 1 && (
               <div className="sticky top-16 z-30 -mx-4 mt-1 bg-[#eaf1f2]/90 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
-                <div role="tablist" aria-label="Result sections" className="relative grid auto-cols-fr grid-flow-col rounded-2xl border border-[#cfe1e2] bg-white p-1 shadow-soft">
+                <div role="tablist" aria-label="Result sections" data-tour="notice-tabs" className="relative grid auto-cols-fr grid-flow-col rounded-2xl border border-[#cfe1e2] bg-white p-1 shadow-soft">
                   <span
                     aria-hidden
                     className="absolute inset-y-1 left-1 rounded-xl bg-brand-dark shadow-sm transition-transform duration-300 ease-out motion-reduce:transition-none"
@@ -138,8 +141,8 @@ export default function NoticeResultPage() {
               <CheckList checks={notice.checks} className={shownOnPhone("checks")} />
               {hasSide && (
                 <div className="flex flex-col gap-4">
-                  {notice.keyDates.length > 0 && <KeyDates notice={notice} className={tab === "dates" ? "" : "hidden lg:block"} />}
-                  {notice.nextSteps.length > 0 && <NextSteps steps={notice.nextSteps} className={tab === "steps" ? "" : "hidden lg:block"} />}
+                  {notice.keyDates.length > 0 && <KeyDates notice={notice} className={tab === "dates" ? "animate-fade-up" : "hidden animate-fade-up lg:block"} />}
+                  {notice.nextSteps.length > 0 && <NextSteps steps={notice.nextSteps} className={tab === "steps" ? "animate-fade-up" : "hidden animate-fade-up lg:block"} />}
                 </div>
               )}
             </div>

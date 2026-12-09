@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { Download, KeyRound, Loader2, Trash2, Database, SlidersHorizontal, TriangleAlert, User } from "lucide-react";
 import Card from "@/components/ui/Card";
 import Alert from "@/components/ui/Alert";
@@ -34,6 +35,8 @@ export default function SettingsPage() {
   const [busy, setBusy] = useState<"" | "export" | "leases" | "account">("");
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string; where: "prefs" | "data" | "account" } | null>(null);
   const [confirmText, setConfirmText] = useState("");
+  const [askDeleteLeases, setAskDeleteLeases] = useState(false);
+  const [closingDelete, setClosingDelete] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
@@ -114,8 +117,19 @@ export default function SettingsPage() {
     }
   }
 
+  function closeDeleteLeases() {
+    const done = () => {
+      setAskDeleteLeases(false);
+      setClosingDelete(false);
+    };
+    if (window.matchMedia("(max-width: 639px) and (prefers-reduced-motion: no-preference)").matches) {
+      setClosingDelete(true);
+      setTimeout(done, 250);
+    } else done();
+  }
+
   async function handleDeleteLeases() {
-    if (!window.confirm("Delete ALL your lease analyses and uploaded files? This can't be undone.")) return;
+    closeDeleteLeases();
     setBusy("leases");
     setMessage(null);
     try {
@@ -370,7 +384,7 @@ export default function SettingsPage() {
                 {busy === "export" ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
                 Download my data
               </Button>
-              <Button variant="danger" onClick={handleDeleteLeases} disabled={busy !== ""} className="w-full sm:w-auto">
+              <Button variant="danger" onClick={() => setAskDeleteLeases(true)} disabled={busy !== ""} className="w-full sm:w-auto">
                 {busy === "leases" ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
                 Delete all my leases
               </Button>
@@ -381,6 +395,49 @@ export default function SettingsPage() {
               </div>
             )}
           </Card>
+
+          {askDeleteLeases &&
+            createPortal(
+              <div
+                className="fixed inset-0 z-[80] flex animate-fade-in items-end justify-center bg-ink/40 sm:items-center sm:p-4"
+                onClick={closeDeleteLeases}
+                onKeyDown={(e) => e.key === "Escape" && closeDeleteLeases()}
+              >
+                <div
+                  role="alertdialog"
+                  aria-modal="true"
+                  aria-labelledby="delete-leases-title"
+                  aria-describedby="delete-leases-text"
+                  onClick={(e) => e.stopPropagation()}
+                  className={`w-full animate-pop-in rounded-t-3xl bg-white p-5 pb-6 shadow-2xl sm:max-w-md sm:rounded-3xl sm:p-6 ${closingDelete ? "max-sm:[animation:sheetDown_0.25s_ease-in_forwards]!" : "motion-safe:max-sm:[animation:sheetUp_0.32s_cubic-bezier(0.16,1,0.3,1)]!"}`}
+                >
+                  <span className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden />
+                  <span className="grid size-12 place-items-center rounded-2xl bg-bad-bg text-bad">
+                    <Trash2 size={22} aria-hidden />
+                  </span>
+                  <h2 id="delete-leases-title" className="mt-4 text-lg font-semibold text-brand-dark">
+                    Delete all your leases?
+                  </h2>
+                  <p id="delete-leases-text" className="mt-1.5 text-sm text-mute">
+                    This deletes every lease analysis and uploaded file. Your account stays. This can't be undone.
+                  </p>
+                  <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <Button variant="secondary" autoFocus onClick={closeDeleteLeases} className="min-h-[45px]">
+                      Cancel
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={handleDeleteLeases}
+                      className="inline-flex min-h-[45px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-bad px-4 text-[15px] font-semibold text-white transition hover:bg-bad-solid active:scale-95"
+                    >
+                      <Trash2 size={16} aria-hidden />
+                      Delete all leases
+                    </button>
+                  </div>
+                </div>
+              </div>,
+              document.body,
+            )}
 
           <Card className="border-bad-line p-5 sm:p-6">
             <div className="flex items-center gap-2">

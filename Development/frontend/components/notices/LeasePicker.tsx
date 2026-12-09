@@ -57,9 +57,8 @@ export default function LeasePicker({ leases, value, onChange }: { leases: Notic
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={`flex h-14 w-full cursor-pointer items-center gap-3 rounded-xl border bg-white px-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-          open || chosen ? "border-brand shadow-[0_0_0_3px_rgb(14_85_96/0.12)]" : "border-[#cfdcde] hover:border-brand/40"
-        }`}
+        className={`flex h-14 w-full cursor-pointer items-center gap-3 rounded-xl border bg-white px-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${open || chosen ? "border-brand shadow-[0_0_0_3px_rgb(14_85_96/0.12)]" : "border-[#cfdcde] hover:border-brand/40"
+          }`}
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
           {value === NO_LEASE ? <HousePlus size={16} aria-hidden /> : <House size={16} aria-hidden />}
@@ -72,7 +71,7 @@ export default function LeasePicker({ leases, value, onChange }: { leases: Notic
       </button>
 
       {open && (
-        <ul role="listbox" aria-label="Your leases" className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-64 overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-soft">
+        <ul role="listbox" aria-label="Your leases" className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-64 origin-bottom animate-pop-in overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-soft">
           {options.map((option) => (
             <li key={option.id} role="option" aria-selected={option.id === value}>
               <button

@@ -23,7 +23,7 @@ export default function CoverPage({
 }) {
     return (
         <Section name="Cover page" reportId={reportId}>
-            <Text style={s.coverFile}>{fileName}</Text>
+            <Text style={[s.coverFile, fileName.length > 40 ? { fontSize: 19, lineHeight: "25pt" } : {}]}>{fileName}</Text>
             <View style={s.coverMeta}>
                 <Text>Lease report by ClauseGuard</Text>
                 <Text>Checked against the Residential Tenancies Acts 2004 to 2022</Text>

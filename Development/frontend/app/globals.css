@@ -557,3 +557,85 @@ body {
     border: 0;
   }
 }
+
+.tour-focus {
+  outline: 3px solid transparent !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 0 rgb(43 179 163 / 0) !important;
+  transition: outline-color 0.35s ease-out, box-shadow 0.45s ease-out !important;
+}
+
+.tour-focus.tour-on {
+  outline-color: #2bb3a3 !important;
+  box-shadow: 0 0 0 9px rgb(43 179 163 / 0.22) !important;
+}
+
+@keyframes tourOut {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-focus {
+    transition: none !important;
+  }
+}
+
+@keyframes burst {
+  from {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(-16px);
+  }
+
+  to {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-44px);
+  }
+}
+
+.animate-burst {
+  opacity: 0;
+  animation: burst 0.8s ease-out 0.15s forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-burst {
+    display: none;
+  }
+}
+
+@keyframes typing {
+
+  0%,
+  60%,
+  100% {
+    transform: scale(.6);
+    opacity: .35
+  }
+
+  30% {
+    transform: scale(1.15) translateY(-3px);
+    opacity: 1
+  }
+}
+
+.typing-dot {
+  animation: typing 1.2s ease-in-out infinite
+}
+
+.typing-dot:nth-child(3) {
+  animation-delay: .2s
+}
+
+.typing-dot:nth-child(4) {
+  animation-delay: .4s
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot {
+    animation: none;
+    opacity: .6
+  }
+}

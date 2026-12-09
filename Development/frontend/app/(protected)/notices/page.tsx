@@ -189,7 +189,7 @@ export default function NoticesPage() {
 
         <div className={`mt-4 grid flex-1 grid-cols-1 gap-5 md:mt-5 ${hasSide ? (step === 1 ? "lg:grid-cols-[minmax(0,1fr)_360px]" : "lg:grid-cols-[minmax(0,1fr)_340px]") : ""}`}>
           {step === 1 ? (
-            <section data-tour="notice-start" className={`flex flex-col ${card}`}>
+            <section data-tour="notice-start" className={`flex animate-fade-up flex-col ${card}`}>
               <div className="flex flex-1 flex-col px-4 pb-5 pt-5 sm:px-6">
                 <h2 className="text-[15px] font-semibold text-brand-dark">What is the notice about?</h2>
                 <div className="mt-3">
@@ -224,7 +224,7 @@ export default function NoticesPage() {
               </div>
             </section>
           ) : (
-            <form data-tour="notice-start" noValidate onSubmit={handleSubmit} className={`flex flex-col ${card}`}>
+            <form data-tour="notice-start" noValidate onSubmit={handleSubmit} className={`flex animate-fade-up flex-col ${card}`}>
               <div className="flex flex-1 flex-col gap-4 px-4 pb-5 pt-5 sm:px-6">
                 <h2 className="text-[15px] font-semibold text-brand-dark">Fill in the details from the notice</h2>
                 <div className="flex flex-wrap items-center gap-2 text-[13px]">

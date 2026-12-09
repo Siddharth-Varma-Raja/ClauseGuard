@@ -29,7 +29,7 @@ class UserPreference(Base):
         onupdate=lambda: datetime.now(timezone.utc),
     )
 
-    owner = relationship("User", lazy="selectin")
+    owner = relationship("User", lazy="raise_on_sql")
 
     __table_args__ = (
         Index("ix_user_preferences_user_id", "user_id"),

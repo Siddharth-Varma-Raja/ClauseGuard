@@ -1,11 +1,14 @@
 """
 Topic corrections
 =================
-A tenant says the topic ClauseGuard gave a clause is wrong. An admin approves or rejects it; only
-approved corrections are used when the clause classifier is retrained (language_stream/retrain.py).
+A tenant says the topic ClauseGuard gave a clause is wrong, or that its risk level is wrong, or both.
+An admin approves or rejects it. Only approved corrections that carry a topic are used when the clause
+classifier is retrained (language_stream/retrain.py): the risk level comes from the rules, not the classifier,
+so a suggested risk is only kept for the admin to read and use when reviewing rules.
 
-The clause text is copied into the row (it is already redacted when the analysis is saved), so a
-correction still works as training data if the lease is deleted later.
+The clause text is copied into the row (it is already redacted when the analysis is saved). If the lease
+or the user is deleted, the correction is deleted with it (GDPR). A model that was already trained from it is
+not changed.
 """
 
 import enum
@@ -29,16 +32,21 @@ class TopicCorrection(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     clause_review_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("clause_reviews.id", ondelete="SET NULL"), nullable=True,
+        String(36), ForeignKey("clause_reviews.id", ondelete="CASCADE"), nullable=True,
     )
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False,
     )
     clause_text: Mapped[str] = mapped_column(Text, nullable=False)
-    model_topic: Mapped[str] = mapped_column(String(32), nullable=False)
-    user_topic: Mapped[str] = mapped_column(String(32), nullable=False)
+    # None when the tenant only suggested a different risk level (or the clause was saved without a topic).
+    model_topic: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    user_topic: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # high, medium, low or info; None when the tenant only corrected the topic. Never used for training.
+    suggested_risk: Mapped[str | None] = mapped_column(String(8), nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default=CorrectionStatus.PENDING.value)
+    # The first retrained version that included this correction (None until a retrain has used it).
+    used_in_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc),
     )

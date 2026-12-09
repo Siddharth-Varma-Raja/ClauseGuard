@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, EyeOff, ArrowRight, Lock, Mail } from "lucide-react";
 
 import { useRouter } from "next/navigation";
@@ -19,6 +19,10 @@ export default function LoginForm() {
   const [success, setSuccess] = useState("");
 
   const [islogin, setIslogin] = useState(true);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("reset")) setIslogin(false);
+  }, []);
   const [submitting, setSubmitting] = useState(false);
 
   const router = useRouter();

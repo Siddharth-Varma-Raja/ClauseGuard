@@ -134,7 +134,7 @@ export default function LandingPage() {
       <RedirectIfSignedIn />
       <MobileLanding faqs={faqs} typedHeading={<TypedHeadingEnd />} />
       <div className="max-md:hidden">
-        <section data-tour="hero" className={`relative overflow-clip ${gradientClass} text-white py-14 sm:py-16`}>
+        <section className={`relative overflow-clip ${gradientClass} text-white py-14 sm:py-16`}>
           <span className="pointer-events-none absolute -bottom-24 -right-16 size-64 rounded-full bg-white/5" />
           <span className="pointer-events-none absolute -right-28 -top-28 size-80 rounded-full bg-[radial-gradient(circle,rgb(6_38_43/0.7),transparent_65%)] animate-drift" />
           <span className="pointer-events-none absolute -left-36 top-[38%] size-96 rounded-full bg-[radial-gradient(circle,rgb(29_107_115/0.55),transparent_65%)] animate-drift [animation-delay:-4s]" />
@@ -151,6 +151,7 @@ export default function LandingPage() {
                 </div>
 
                 <h1
+                  data-tour="hero"
                   aria-label="Know what's in your lease before you sign."
                   className="font-display text-[clamp(1.75rem,9vw,2.25rem)] sm:text-5xl xl:text-7xl font-semibold leading-[1.08] tracking-tight"
                 >
@@ -492,7 +493,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="how-it-works" data-tour="how-it-works" className="bg-surface border-y border-line py-16">
+        <section id="how-it-works" className="bg-surface border-y border-line py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <div className="text-center max-w-2xl mx-auto mb-12">
               <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-brand-dark">
@@ -503,7 +504,7 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-3">
+            <div data-tour="how-it-works" className="grid gap-6 md:grid-cols-3">
               <div className="rounded-2xl border border-line bg-white p-6 shadow-xs">
                 <div className="size-10 rounded-full bg-brand-dark text-white font-bold grid place-items-center mb-4">
                   1
@@ -563,7 +564,7 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="space-y-3">
+          <div data-tour="faq" className="space-y-3">
             {faqs.map((faq, index) => {
               const isOpen = openFaq === index;
               return (

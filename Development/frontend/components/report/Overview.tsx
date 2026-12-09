@@ -78,7 +78,7 @@ export default function Overview({
                 )}
             </VerdictBand>
 
-            <section className="space-y-4">
+            <section data-tour="report-next" className="space-y-4">
                 <SectionTitle step={1} title="What to do next" text="Follow these in order." />
                 <ol className="stagger grid overflow-hidden max-sm:divide-y max-sm:divide-line max-sm:rounded-[24px] max-sm:border max-sm:border-[#cfe1e2] max-sm:bg-white max-sm:shadow-soft sm:gap-4 sm:overflow-visible md:grid-cols-3">
                     <li className={cn(CARD, "flex flex-col p-5 max-sm:rounded-none max-sm:border-0 max-sm:shadow-none sm:p-6")}>
@@ -134,7 +134,7 @@ export default function Overview({
                     </li>
                 </ol>
             </section>
-            <section className="space-y-4">
+            <section data-tour="report-found" className="space-y-4">
                 <SectionTitle step={2} title={`What we found in ${total} clauses`} text="Every clause gets one of four labels. Select a label to see its clauses." />
                 <div className="grid grid-cols-4 gap-2 max-sm:overflow-x-clip sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
                     {STATUS_ORDER.map((s, index) => {
@@ -175,7 +175,7 @@ export default function Overview({
             </section>
 
             {serious.length > 0 && (
-                <section className="space-y-4">
+                <section data-tour="report-issues" className="space-y-4">
                     <SectionTitle step={3} title={`The ${serious.length} High Risk ${plural(serious.length, "clause", "clauses")} in plain English`} text="Select one to see why it matters and what to ask your landlord in Lease viewer." />
                     <ul className="stagger grid overflow-hidden max-sm:divide-y max-sm:divide-line max-sm:rounded-[24px] max-sm:border max-sm:border-[#cfe1e2] max-sm:bg-white max-sm:shadow-soft sm:gap-4 sm:overflow-visible md:grid-cols-2">
                         {serious.map((c) => (

@@ -6,6 +6,7 @@ to ClauseGuard database models, serializing output to camelCase
 and mapping status levels (likely_unenforceable -> red, etc.).
 """
 
+import functools
 import json
 import logging
 import magic
@@ -23,6 +24,7 @@ from google import genai
 from google.genai import types
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import noload
 
 from app.api.deps import get_current_user
 from app.config import settings
@@ -74,6 +76,7 @@ from app.schemas.translation import (
 )
 from app.services.analysis.lease_chat import earlier_questions_text
 from app.services.analysis.persist import save_analysis
+from app.services.analysis.source_cache import sources_for_report
 from app.services.document.pipeline import EstimateCallback, PipelineError, StepCallback, run_upload_pipeline
 from app.services.document.storage import delete_from_gcs
 from app.services.notice_checker import check_notice_rules
@@ -97,6 +100,17 @@ def map_risk_to_status(risk_level: Any) -> str:
     return mapping.get(val, "grey")
 
 
+# A clause question that Gemini has not answered by then gets the fallback reply.
+CLAUSE_QUESTION_TIMEOUT_SECONDS = 12
+
+
+@functools.lru_cache(maxsize=4)
+def _shared_genai_client(project_id: str, location: str) -> genai.Client:
+    # One client per process: it keeps its connections and credentials, so
+    # each request does not set them up again.
+    return genai.Client(vertexai=True, project=project_id, location=location)
+
+
 def get_genai_client() -> genai.Client:
     project_id = settings.gcp_project_id or os.environ.get("GCP_PROJECT_ID")
     if not project_id:
@@ -104,11 +118,7 @@ def get_genai_client() -> genai.Client:
             status_code=503,
             detail="GCP_PROJECT_ID is not configured in backend environment.",
         )
-    return genai.Client(
-        vertexai=True,
-        project=project_id,
-        location=settings.vertex_location,
-    )
+    return _shared_genai_client(project_id, settings.vertex_location)
 
 
 _ALLOWED_CONTENT_TYPES = {
@@ -229,24 +239,25 @@ async def get_analysis(
     db: AsyncSession = Depends(get_db),
 ) -> AnalysisDetail:
     """Retrieve full clause-by-clause analysis for a document."""
-    doc_result = await db.execute(
-        select(Document).where(
+    # Three queries: the document with its review (one-to-one), the clauses
+    # with this user's corrections, and the version history. Sources come
+    # from source_cache.
+    doc_row = (await db.execute(
+        select(Document, DocumentReview)
+        .outerjoin(DocumentReview, DocumentReview.document_id == Document.id)
+        .options(noload(DocumentReview.clauses))
+        .where(
             Document.id == id,
             Document.user_id == current_user.id,
-            Document.is_deleted == False,  
+            Document.is_deleted == False,  # noqa: E712
         )
-    )
-    doc = doc_result.scalar_one_or_none()
-    if not doc:
+    )).first()
+    if not doc_row:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Analysis not found.",
         )
-
-    review_result = await db.execute(
-        select(DocumentReview).where(DocumentReview.document_id == id)
-    )
-    review = review_result.scalar_one_or_none()
+    doc, review = doc_row
 
     counts = StatusCounts()
     clauses_list: List[ClauseItem] = []
@@ -278,17 +289,26 @@ async def get_analysis(
         if action_list:
             top_actions = prioritise(action_list)
 
-        corrections = {
-            row.clause_review_id: row
-            for row in (await db.execute(
-                select(TopicCorrection).where(
-                    TopicCorrection.user_id == current_user.id,
-                    TopicCorrection.clause_review_id.in_([c.id for c in review.clauses]),
-                )
-            )).scalars()
-        }
+        # Clauses are read every time (is_reviewed and topic change). A user
+        # has at most one correction per clause (uq_topic_corrections_clause_user),
+        # so the outer join gives one row per clause.
+        clause_rows = (await db.execute(
+            select(ClauseReview, TopicCorrection)
+            .outerjoin(
+                TopicCorrection,
+                (TopicCorrection.clause_review_id == ClauseReview.id)
+                & (TopicCorrection.user_id == current_user.id),
+            )
+            .options(noload(ClauseReview.sources))
+            .where(ClauseReview.review_id == review.id)
+            .order_by(ClauseReview.clause_number)
+        )).all()
+        clauses = [c for c, _ in clause_rows]
+        corrections = {c.id: tc for c, tc in clause_rows if tc is not None}
 
-        for c in review.clauses:
+        sources_by_clause = await sources_for_report(db, review.id, [c.id for c in clauses])
+
+        for c in clauses:
             steps: List[str] = []
             if c.suggested_steps:
                 try:
@@ -296,16 +316,7 @@ async def get_analysis(
                 except Exception:
                     steps = [c.suggested_steps]
 
-            sources: List[SourceItem] = []
-            for s in c.sources:
-                sources.append(
-                    SourceItem(
-                        kind=s.source_type.value if hasattr(s.source_type, "value") else str(s.source_type),
-                        title=s.source_name,
-                        url=s.link,
-                        note=s.description,
-                    )
-                )
+            sources = [SourceItem(**s) for s in sources_by_clause.get(c.id, [])]
 
             clauses_list.append(
                 ClauseItem(
@@ -325,6 +336,7 @@ async def get_analysis(
                     correction=(
                         CorrectionOut(
                             id=corrections[c.id].id, topic=corrections[c.id].user_topic,
+                            suggested_risk=corrections[c.id].suggested_risk,
                             note=corrections[c.id].note, status=corrections[c.id].status,
                             created_at=corrections[c.id].created_at.isoformat(),
                         ) if c.id in corrections else None
@@ -829,18 +841,23 @@ async def ask_clause_question(
 
     try:
         client = get_genai_client()
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=system_instruction,
-                temperature=0.2,
-                max_output_tokens=1024,
+        # The async client: a blocking call here would stop this instance from
+        # serving any other request until Gemini answered.
+        response = await asyncio.wait_for(
+            client.aio.models.generate_content(
+                model="gemini-3.5-flash-lite",
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_instruction,
+                    temperature=0.2,
+                    max_output_tokens=1024,
+                ),
             ),
+            timeout=CLAUSE_QUESTION_TIMEOUT_SECONDS,
         )
         reply = response.text or "No response could be generated."
     except Exception as e:
-        logger.error(f"Per-clause AI question error: {e}")
+        logger.error(f"Per-clause AI question error: {e!r}")
         reply = (
             f"Under Irish tenancy law, this clause ('{clause.clause_title}') should be reviewed carefully. "
             f"Irish Residential Tenancies legislation provides mandatory statutory protections regarding "

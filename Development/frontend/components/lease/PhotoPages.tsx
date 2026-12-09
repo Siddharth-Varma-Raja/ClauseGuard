@@ -156,7 +156,7 @@ export default function PhotoPages({
                     </span>
                     <h3 className="mt-4 font-display text-xl font-semibold text-brand-dark">Add your lease pages</h3>
                     <p className="mt-1 max-w-sm text-mute">Take a photo of each page, or choose photos you already have.</p>
-                    <div className="mt-6 grid w-full max-w-sm gap-2 sm:flex sm:w-auto sm:max-w-none">
+                    <div data-tour="photo-add" className="mt-6 grid w-full max-w-sm gap-2 sm:flex sm:w-auto sm:max-w-none">
                         <button type="button" onClick={() => cameraRef.current?.click()} className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-dark px-6 font-semibold text-white transition hover:bg-brand active:scale-95 lg:hidden">
                             <Camera size={17} aria-hidden />
                             Take photo
@@ -169,7 +169,7 @@ export default function PhotoPages({
                 </div>
             ) : (
                 <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
-                    <div className="hidden flex-col items-center border-r border-line bg-surface p-6 lg:flex">
+                    <div data-tour="photo-preview" className="hidden flex-col items-center border-r border-line bg-surface p-6 lg:flex">
                         <button type="button" onClick={() => setViewing(true)} title="Open larger" className="group relative cursor-zoom-in">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={photos[current].url} alt={`Page ${current + 1} preview`} className="h-[26rem] w-auto rounded-lg bg-white object-contain shadow-[0_12px_30px_rgb(11_58_66/0.18)]" />
@@ -189,14 +189,13 @@ export default function PhotoPages({
                     </div>
 
                     <div className="flex flex-col">
-                        <ol className="max-h-[38vh] divide-y divide-line overflow-y-auto overscroll-contain lg:h-[29.5rem] lg:max-h-none">
+                        <ol data-tour="photo-pages" className="max-h-[38vh] divide-y divide-line overflow-y-auto overscroll-contain lg:h-[29.5rem] lg:max-h-none">
                             {photos.map((photo, index) => (
                                 <li
                                     key={photo.id}
                                     className={`flex items-center gap-3 px-4 py-2.5 transition-colors sm:px-5 ${index === current ? "lg:bg-brand-soft" : ""}`}
                                 >
                                     <button type="button" onClick={() => open(index)} aria-label={`View page ${index + 1}`} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
-                                        {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img src={photo.url} alt="" className="h-14 w-11 shrink-0 rounded-md border border-line object-cover" />
                                         <span className="min-w-0">
                                             <span className="block text-sm font-semibold text-ink">Page {index + 1}</span>
@@ -221,7 +220,7 @@ export default function PhotoPages({
                         </ol>
 
                         {photos.length < MAX_PAGES && (
-                            <div className="grid grid-cols-2 gap-2 border-t border-line px-4 py-3 sm:px-5 lg:grid-cols-1">
+                            <div data-tour="photo-add" className="grid grid-cols-2 gap-2 border-t border-line px-4 py-3 sm:px-5 lg:grid-cols-1">
                                 <button type="button" onClick={() => cameraRef.current?.click()} className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-line text-sm font-semibold text-brand-dark hover:bg-surface lg:hidden">
                                     <Camera size={16} aria-hidden />
                                     Take photo
@@ -251,6 +250,7 @@ export default function PhotoPages({
                 </p>
                 <button
                     type="button"
+                    data-tour="photo-check"
                     onClick={check}
                     disabled={building || photos.length === 0}
                     className="inline-flex min-h-12 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-dark px-6 font-semibold text-white transition hover:bg-brand active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"

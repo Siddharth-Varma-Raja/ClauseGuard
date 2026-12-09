@@ -25,7 +25,9 @@ SYSTEM_INSTRUCTION = (
     "Do not state any law, number or rule that is not in the results. "
     "If the answer is not in the results, say you cannot tell from the check and suggest the RTB, "
     "Threshold or a solicitor. Say when a result is only a draft rule or guidance and not a firm legal conclusion. "
-    "Return plain text only. Do not give legal advice."
+    "Return plain text only. Do not give legal advice. "
+    "Keep the answer under 200 words. For a general question, list the most serious problems first, "
+    "one or two short sentences each, and end with one line on what to do next."
 )
 
 

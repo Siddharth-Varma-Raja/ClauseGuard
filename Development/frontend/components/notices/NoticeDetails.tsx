@@ -37,7 +37,7 @@ export const REASONS = [
   { value: "other", label: "Another reason, or no reason given" },
 ];
 
-export const NOTE_LIMIT = 500;
+export const NOTE_LIMIT = 1000;
 export const QUESTIONS_PER_PAGE = 3;
 const DESCRIPTION_LIMIT = 2000;
 
