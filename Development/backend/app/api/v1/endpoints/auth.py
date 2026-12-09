@@ -1,7 +1,9 @@
 from datetime import datetime, timezone
+from urllib.parse import parse_qs, urlparse
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, EmailStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -13,9 +15,23 @@ from app.core.rate_limit import limiter
 from app.database import get_db
 from app.models.user import AuditLog, User, UserRole
 from app.schemas.user import MessageResponse, RegisterRequest, UserResponse
+from app.services.email_sender import send_password_reset_email as deliver_reset_email
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 _bearer = HTTPBearer()
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+def _build_custom_reset_link(email: str) -> str:
+    """Rewrites Firebase's default action URL to clauseguard.ie while keeping the valid oobCode."""
+    firebase_link = send_password_reset_email(email)
+    oob_code = parse_qs(urlparse(firebase_link).query).get("oobCode", [None])[0]
+    if not oob_code:
+        raise ValueError("Firebase did not return an oobCode.")
+    return f"https://clauseguard.ie/reset-password?mode=resetPassword&oobCode={oob_code}"
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
@@ -53,6 +69,22 @@ async def register(
     result = await db.execute(select(User).where(User.firebase_uid == firebase_uid))
     if result.scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="User already registered.")
+
+    existing_by_email = (
+        await db.execute(select(User).where(User.email == email))
+    ).scalar_one_or_none()
+    if existing_by_email is not None:
+        if existing_by_email.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An account with this email already exists.",
+            )
+        # Free the unique email on a previously deactivated row so a re-created
+        # Firebase account with the same email starts with a fresh profile.
+        existing_by_email.email = f"deleted-{existing_by_email.id}@deleted.local"
+        existing_by_email.display_name = None
+        existing_by_email.phone_number = None
+        await db.flush()
 
     user = User(
         firebase_uid=firebase_uid,
@@ -102,20 +134,23 @@ async def logout(
 @limiter.limit(settings.rate_limit_auth)
 async def forgot_password(
     request: Request,
-    email: str,
+    body: ForgotPasswordRequest,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ) -> MessageResponse:
-    result = await db.execute(select(User).where(User.email == email))
+    result = await db.execute(select(User).where(User.email == body.email))
     user: User | None = result.scalar_one_or_none()
 
     if user:
         try:
-            link = send_password_reset_email(email)
+            reset_link = await run_in_threadpool(_build_custom_reset_link, body.email)
         except Exception:
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail="Unable to generate reset link. Try again later.",
             )
+
+        background_tasks.add_task(deliver_reset_email, body.email, reset_link)
 
         db.add(
             AuditLog(

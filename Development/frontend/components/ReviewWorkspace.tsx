@@ -55,7 +55,6 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
   const currentVersion = versions[versionIndex];
   const [emailIds, setEmailIds] = useState<string[]>([]);
   const [emailOpen, setEmailOpen] = useState(false);
-  const [emailToast, setEmailToast] = useState(0);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const { user } = useAuth();
@@ -204,14 +203,7 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
   function toggleEmail(clause: Clause) {
     const adding = !emailIds.includes(clause.id);
     setEmailIds(adding ? [...emailIds, clause.id] : emailIds.filter((id) => id !== clause.id));
-    setEmailToast(adding ? emailIds.length + 1 : 0);
   }
-
-  useEffect(() => {
-    if (!emailToast) return;
-    const timer = setTimeout(() => setEmailToast(0), 5000);
-    return () => clearTimeout(timer);
-  }, [emailToast]);
 
   function markEmailSent(sent: Clause[]) {
     setRaised(saveRaised(analysis.id, sent));
@@ -323,7 +315,26 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
             {versions.length > 1 && <VersionSwitcher analysis={analysis} versions={versions} onUpload={() => setUploadOpen(true)} />}
           </div>
         </div>
-        <div className="relative shrink-0 md:hidden">
+        <div className="relative flex shrink-0 items-center gap-2 md:hidden">
+          {isLatest && issues.length > 0 && (
+            <button
+              type="button"
+              onClick={() => openEmail()}
+              aria-label={emailIds.length > 0 ? `Email landlord, ${emailIds.length} ${emailIds.length === 1 ? "issue" : "issues"} added` : "Email landlord"}
+              className="relative grid size-[45px] cursor-pointer place-items-center rounded-full border border-line bg-white text-brand-dark"
+            >
+              <Mail size={19} />
+              {emailIds.length > 0 && (
+                <span
+                  key={emailIds.length}
+                  className="absolute -right-1 -top-1 grid min-w-5 animate-pop-in place-items-center rounded-full bg-brand-dark px-1 text-[11px] font-semibold leading-5 text-white ring-2 ring-white"
+                  aria-hidden
+                >
+                  {emailIds.length}
+                </span>
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setMoreOpen(!moreOpen)}
@@ -337,21 +348,6 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
             <>
               <button type="button" aria-label="Close menu" tabIndex={-1} onClick={() => setMoreOpen(false)} className="fixed inset-0 z-40 cursor-default" />
               <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-60 animate-pop-in rounded-2xl border border-line bg-white p-2 shadow-xl">
-                {isLatest && issues.length > 0 && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMoreOpen(false);
-                      openEmail();
-                    }}
-                    className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 font-semibold text-ink hover:bg-surface"
-                  >
-                    <Mail size={18} className="text-brand" />
-                    Email landlord
-                    {emailIds.length > 0 && <span className="ml-auto grid min-w-6 place-items-center rounded-full bg-brand-dark px-1.5 text-xs text-white">{emailIds.length}</span>}
-                  </button>
-                )}
                 <button
                   type="button"
                   role="menuitem"
@@ -848,29 +844,6 @@ export default function ReviewWorkspace({ analysis }: { analysis: Analysis }) {
               {emailIds.length > 0 ? `Open email (${emailIds.length})` : "Write the email"}
             </button>
           </div>
-        </div>
-      )}
-
-      {emailToast > 0 && !emailOpen && (
-        <div
-          role="status"
-          className="fixed inset-x-4 top-[4.75rem] z-[70] mx-auto flex max-w-md animate-pop-in items-center gap-3 rounded-2xl bg-brand-dark py-2 pl-4 pr-2 text-sm text-white shadow-xl md:bottom-6 md:top-auto lg:hidden"
-        >
-          <Check size={17} className="shrink-0" aria-hidden />
-          <span className="min-w-0 flex-1">
-            Added to email <b>({emailToast})</b>
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setEmailToast(0);
-              setSheetOpen(false);
-              openEmail();
-            }}
-            className="h-[45px] shrink-0 cursor-pointer rounded-xl bg-white px-4 font-semibold text-brand-dark transition hover:bg-brand-soft active:scale-95"
-          >
-            View email
-          </button>
         </div>
       )}
 

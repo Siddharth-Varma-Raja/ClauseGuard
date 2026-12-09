@@ -17,7 +17,7 @@ import time
 from datetime import datetime, timezone
 from typing import Any, List
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, Response, UploadFile, status, Request
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from google import genai
@@ -26,10 +26,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload
 
-from app.api.deps import get_current_user
+from app.api.deps import enforce_daily_chat_limit, get_current_user
 from app.config import settings
 from app.core.rate_limit import limiter
-from app.core.firebase import revoke_refresh_tokens
+from app.core.firebase import delete_firebase_user, revoke_refresh_tokens
 from app.database import AsyncSessionLocal, get_db
 from app.models.chat import ChatMessage, ChatRole
 from app.models.document import Document, DocumentStatus
@@ -80,7 +80,9 @@ from app.services.analysis.source_cache import sources_for_report
 from app.services.document.pipeline import EstimateCallback, PipelineError, StepCallback, run_upload_pipeline
 from app.services.document.storage import delete_from_gcs
 from app.services.notice_checker import check_notice_rules
+from app.services.account_deletion import purge_user_account
 from app.services.email_generator import generate_landlord_email
+from app.services.email_sender import send_account_deleted_email
 
 logger = logging.getLogger(__name__)
 
@@ -793,7 +795,7 @@ async def ask_clause_question(
     analysis_id: str,
     clause_id: str,
     body: ClauseQuestionRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(enforce_daily_chat_limit),
     db: AsyncSession = Depends(get_db),
 ) -> ClauseQuestionResponse:
     """
@@ -819,11 +821,15 @@ async def ask_clause_question(
         )
 
     system_instruction = (
-        "You are the ClauseGuard Legal Assistant. You are an expert in Irish residential tenancy law (Residential Tenancies Acts). "
-        "Answer the tenant's question about the specific lease clause below. "
-        "Evaluate the clause strictly under Irish RTB regulations. "
+        "You are ClauseGuard, a warm, approachable guide helping tenants in Ireland "
+        "understand their lease clauses and RTB rights. "
+        "Write like a helpful human—use natural contractions (like 'you're', 'don't', 'it's') "
+        "and plain everyday English rather than stiff legal jargon. "
+        "Start by directly answering what this specific clause means for the tenant in practical terms, "
+        "then briefly explain how Irish residential tenancy law (Residential Tenancies Acts / RTB rules) applies. "
+        "Avoid robotic openers like 'Certainly!', 'Great question!', or 'Based on the provided clause'. "
         "Return plain text only (do NOT return HTML or markdown tags). "
-        "Keep your answer concise, clear, and actionable in plain English."
+        "Keep your reply concise, clear, and actionable, and remind the tenant this is information, not formal legal advice."
     )
 
     # Only the tenant's own earlier questions are used from the history. AI
@@ -849,7 +855,7 @@ async def ask_clause_question(
                 contents=contents,
                 config=types.GenerateContentConfig(
                     system_instruction=system_instruction,
-                    temperature=0.2,
+                    temperature=0.45,
                     max_output_tokens=1024,
                 ),
             ),
@@ -863,6 +869,15 @@ async def ask_clause_question(
             f"Irish Residential Tenancies legislation provides mandatory statutory protections regarding "
             f"notice periods, peaceful occupation, and rent pressure zone limits that override contradictory contract terms."
         )
+
+    db.add(
+        AuditLog(
+            actor_uid=current_user.firebase_uid,
+            action="AI_CHAT_QUESTION",
+            resource=f"clause:{clause_id}",
+        )
+    )
+    await db.commit()
 
     return ClauseQuestionResponse(answer=reply.strip())
 
@@ -1149,51 +1164,24 @@ async def update_preferences(
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT, tags=["Account"])
 async def delete_my_data(
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     """
-    Cascading account deletion: removes stored files from GCS, soft-deletes/purges
-    analyses, notices, timeline events, preferences, and revokes Firebase tokens.
+    Cascading account deletion: deletes stored files from GCS, hard-deletes
+    analyses, reviews, chats, topic corrections, notices, timeline events, and
+    preferences, anonymizes the deactivated User row, revokes/deletes Firebase Auth,
+    and queues a confirmation email when SMTP is configured.
     """
-    docs_result = await db.execute(
-        select(Document).where(Document.user_id == current_user.id)
+    original_email = await purge_user_account(
+        db,
+        current_user,
+        delete_file=delete_from_gcs,
+        revoke_tokens=revoke_refresh_tokens,
+        delete_auth_user=delete_firebase_user,
     )
-    for doc in docs_result.scalars().all():
-        if doc.s3_key:
-            try:
-                delete_from_gcs(doc.s3_key)
-            except Exception as e:
-                logger.error(f"Error deleting stored file {doc.s3_key}: {e}")
-        doc.is_deleted = True
-        doc.deleted_at = datetime.now(timezone.utc)
-
-    notices_result = await db.execute(
-        select(Notice).where(Notice.user_id == current_user.id)
-    )
-    for n in notices_result.scalars().all():
-        await db.delete(n)
-
-    events_result = await db.execute(
-        select(TimelineEvent).where(TimelineEvent.user_id == current_user.id)
-    )
-    for ev in events_result.scalars().all():
-        await db.delete(ev)
-
-    pref_result = await db.execute(
-        select(UserPreference).where(UserPreference.user_id == current_user.id)
-    )
-    for p in pref_result.scalars().all():
-        await db.delete(p)
-
-    current_user.is_active = False
-    current_user.updated_at = datetime.now(timezone.utc)
-    try:
-        revoke_refresh_tokens(current_user.firebase_uid)
-    except Exception as e:
-        logger.warning(f"Failed to revoke Firebase token for {current_user.firebase_uid}: {e}")
-
-    await db.commit()
+    background_tasks.add_task(send_account_deleted_email, original_email)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

@@ -11,12 +11,12 @@ from google.genai import types
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import enforce_daily_chat_limit
 from app.api.translation_router import get_genai_client
 from app.database import get_db
 from app.models.document import Document
 from app.models.review import DocumentReview
-from app.models.user import User
+from app.models.user import AuditLog, User
 from app.schemas.translation import ClauseQuestionRequest, ClauseQuestionResponse
 from app.services.analysis.lease_chat import answer_question
 
@@ -39,7 +39,7 @@ MAX_OUTPUT_TOKENS = 1024
 def _config(model: str, system_instruction: str) -> types.GenerateContentConfig:
     return types.GenerateContentConfig(
         system_instruction=system_instruction,
-        temperature=0.2,
+        temperature=0.45,
         max_output_tokens=MAX_OUTPUT_TOKENS,
         thinking_config=THINKING.get(model),
     )
@@ -73,7 +73,7 @@ async def _ask_gemini(system_instruction: str, turns: list[tuple[str, str]]) -> 
 async def ask_about_lease(
     analysis_id: str,
     body: ClauseQuestionRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(enforce_daily_chat_limit),
     db: AsyncSession = Depends(get_db),
 ) -> ClauseQuestionResponse:
     """Answer a question about the whole lease from its saved check results."""
@@ -100,4 +100,14 @@ async def ask_about_lease(
             return ""
 
     answer = await answer_question(review, body.question, ask_model, body.history)
+
+    db.add(
+        AuditLog(
+            actor_uid=current_user.firebase_uid,
+            action="AI_CHAT_QUESTION",
+            resource=f"analysis:{analysis_id}",
+        )
+    )
+    await db.commit()
+
     return ClauseQuestionResponse(answer=answer)

@@ -9,7 +9,7 @@ import Alert from "@/components/ui/Alert";
 import LoadingState from "@/components/ui/LoadingState";
 import ErrorState from "@/components/ui/ErrorState";
 import { Button } from "@/components/ui/Button";
-import { EmailAuthProvider, reauthenticateWithCredential, signOut, updatePassword } from "firebase/auth";
+import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import {
   deleteAllAnalyses,
@@ -37,6 +37,8 @@ export default function SettingsPage() {
   const [confirmText, setConfirmText] = useState("");
   const [askDeleteLeases, setAskDeleteLeases] = useState(false);
   const [closingDelete, setClosingDelete] = useState(false);
+  const [askDeleteAccount, setAskDeleteAccount] = useState(false);
+  const [closingAccount, setClosingAccount] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
@@ -142,18 +144,33 @@ export default function SettingsPage() {
     }
   }
 
+  function closeDeleteAccount() {
+    const done = () => {
+      setAskDeleteAccount(false);
+      setClosingAccount(false);
+      setConfirmText("");
+    };
+    if (window.matchMedia("(max-width: 639px) and (prefers-reduced-motion: no-preference)").matches) {
+      setClosingAccount(true);
+      setTimeout(done, 250);
+    } else done();
+  }
+
   async function handleDeleteAccount() {
     setBusy("account");
     setMessage(null);
     try {
       await deleteMyAccount();
-      await signOut(auth);
-      router.replace("/");
+      sessionStorage.setItem("cg-account-removed", "1");
+      router.replace("/account-deleted");
     } catch (err) {
+      closeDeleteAccount();
       setMessage({ tone: "error", where: "account", text: errorMessage(err, "Your account couldn't be deleted.") });
       setBusy("");
     }
   }
+
+  const usesPassword = auth.currentUser?.providerData.some((p) => p.providerId === "password") ?? true;
 
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
@@ -236,75 +253,77 @@ export default function SettingsPage() {
             </dl>
           </Card>
 
-          <Card className="p-5 sm:p-6">
-            <div className="flex items-center gap-2">
-              <KeyRound size={20} className="text-brand" />
-              <h2 className="text-lg font-semibold text-brand-dark">Change password</h2>
-            </div>
-            <p className="mt-1 text-sm text-mute">Update the password used to sign in to your account.</p>
-
-            {passwordMessage && (
-              <div className="mt-4">
-                <Alert tone={passwordMessage.tone}>{passwordMessage.text}</Alert>
+          {usesPassword && (
+            <Card className="p-5 sm:p-6">
+              <div className="flex items-center gap-2">
+                <KeyRound size={20} className="text-brand" />
+                <h2 className="text-lg font-semibold text-brand-dark">Change password</h2>
               </div>
-            )}
+              <p className="mt-1 text-sm text-mute">Update the password used to sign in to your account.</p>
 
-            <form onSubmit={handleChangePassword} className="mt-4 space-y-3 max-w-md">
-              <div>
-                <label className="block text-sm font-medium text-slate-700">Current password</label>
-                <input
-                  type={showPasswords ? "text" : "password"}
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  required
-                  className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
-                />
-              </div>
+              {passwordMessage && (
+                <div className="mt-4">
+                  <Alert tone={passwordMessage.tone}>{passwordMessage.text}</Alert>
+                </div>
+              )}
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700">New password</label>
-                <input
-                  type={showPasswords ? "text" : "password"}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="At least 8 characters (uppercase & number)"
-                  required
-                  className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
-                />
-              </div>
+              <form onSubmit={handleChangePassword} className="mt-4 space-y-3 max-w-md">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">Current password</label>
+                  <input
+                    type={showPasswords ? "text" : "password"}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    required
+                    className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700">Confirm new password</label>
-                <input
-                  type={showPasswords ? "text" : "password"}
-                  value={confirmNewPassword}
-                  onChange={(e) => setConfirmNewPassword(e.target.value)}
-                  required
-                  className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
-                />
-              </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">New password</label>
+                  <input
+                    type={showPasswords ? "text" : "password"}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="At least 8 characters (uppercase & number)"
+                    required
+                    className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
+                  />
+                </div>
 
-              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-mute">
-                <input
-                  type="checkbox"
-                  checked={showPasswords}
-                  onChange={(e) => setShowPasswords(e.target.checked)}
-                  className="size-4 accent-brand"
-                />
-                Show passwords
-              </label>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700">Confirm new password</label>
+                  <input
+                    type={showPasswords ? "text" : "password"}
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    required
+                    className="mt-1 min-h-[45px] w-full rounded-xl border border-line px-3 text-base outline-none focus:border-brand sm:text-sm"
+                  />
+                </div>
 
-              <div className="pt-2">
-                <Button
-                  type="submit"
-                  className="w-full sm:w-auto"
-                  disabled={passwordLoading || !currentPassword || !newPassword || !confirmNewPassword}
-                >
-                  {passwordLoading ? "Updating…" : "Update password"}
-                </Button>
-              </div>
-            </form>
-          </Card>
+                <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-mute">
+                  <input
+                    type="checkbox"
+                    checked={showPasswords}
+                    onChange={(e) => setShowPasswords(e.target.checked)}
+                    className="size-4 accent-brand"
+                  />
+                  Show passwords
+                </label>
+
+                <div className="pt-2">
+                  <Button
+                    type="submit"
+                    className="w-full sm:w-auto"
+                    disabled={passwordLoading || !currentPassword || !newPassword || !confirmNewPassword}
+                  >
+                    {passwordLoading ? "Updating…" : "Update password"}
+                  </Button>
+                </div>
+              </form>
+            </Card>
+          )}
 
           <Card className="p-5 sm:p-6">
             <div className="flex items-center gap-2">
@@ -439,6 +458,68 @@ export default function SettingsPage() {
               document.body,
             )}
 
+          {askDeleteAccount &&
+            createPortal(
+              <div
+                className="fixed inset-0 z-[80] flex animate-fade-in items-end justify-center bg-ink/40 sm:items-center sm:p-4"
+                onClick={() => busy !== "account" && closeDeleteAccount()}
+                onKeyDown={(e) => e.key === "Escape" && busy !== "account" && closeDeleteAccount()}
+              >
+                <div
+                  role="alertdialog"
+                  aria-modal="true"
+                  aria-labelledby="delete-account-title"
+                  aria-describedby="delete-account-text"
+                  onClick={(e) => e.stopPropagation()}
+                  className={`max-h-[90dvh] w-full animate-pop-in overflow-y-auto rounded-t-3xl bg-white p-5 pb-6 shadow-2xl sm:max-w-md sm:rounded-3xl sm:p-6 ${closingAccount ? "max-sm:[animation:sheetDown_0.25s_ease-in_forwards]!" : "motion-safe:max-sm:[animation:sheetUp_0.32s_cubic-bezier(0.16,1,0.3,1)]!"}`}
+                >
+                  <span className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden />
+                  <span className="grid size-12 place-items-center rounded-2xl bg-bad-bg text-bad">
+                    <TriangleAlert size={22} aria-hidden />
+                  </span>
+                  <h2 id="delete-account-title" className="mt-4 text-lg font-semibold text-brand-dark">
+                    Delete your account?
+                  </h2>
+                  <div id="delete-account-text" className="mt-1.5 text-sm text-mute">
+                    <p>This will permanently delete:</p>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-ink">
+                      <li>all your leases and uploaded files</li>
+                      <li>your notice checks, reports and timeline</li>
+                      <li>your account and preferences</li>
+                    </ul>
+                    <p className="mt-3">This can&apos;t be undone.</p>
+                  </div>
+
+                  <label htmlFor="confirm-delete" className="mt-4 block text-sm font-medium text-ink">
+                    Type <strong>DELETE</strong> to confirm
+                  </label>
+                  <input
+                    id="confirm-delete"
+                    value={confirmText}
+                    onChange={(e) => setConfirmText(e.target.value)}
+                    className="mt-2 min-h-[45px] w-full rounded-xl border border-line px-3 text-base"
+                    autoComplete="off"
+                  />
+
+                  <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <Button variant="secondary" autoFocus onClick={closeDeleteAccount} disabled={busy === "account"} className="min-h-[45px]">
+                      Cancel
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={handleDeleteAccount}
+                      disabled={confirmText !== "DELETE" || busy !== ""}
+                      className="inline-flex min-h-[45px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-bad px-4 text-[15px] font-semibold text-white transition hover:bg-bad-solid active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
+                    >
+                      {busy === "account" ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Trash2 size={16} aria-hidden />}
+                      {busy === "account" ? "Deleting…" : "Delete my account"}
+                    </button>
+                  </div>
+                </div>
+              </div>,
+              document.body,
+            )}
+
           <Card className="border-bad-line p-5 sm:p-6">
             <div className="flex items-center gap-2">
               <TriangleAlert size={20} className="text-bad" />
@@ -447,22 +528,9 @@ export default function SettingsPage() {
             <p className="mt-1 text-sm text-mute">
               This deletes your leases, notice checks, timeline and preferences, and closes your account. It can't be undone.
             </p>
-            <label htmlFor="confirm-delete" className="mt-4 block text-sm font-medium">
-              Type <strong>DELETE</strong> to confirm
-            </label>
-            <div className="mt-2 grid gap-3 sm:flex sm:flex-wrap">
-              <input
-                id="confirm-delete"
-                value={confirmText}
-                onChange={(e) => setConfirmText(e.target.value)}
-                className="min-h-[45px] w-full rounded-xl border border-line px-3 text-base sm:w-48"
-                autoComplete="off"
-              />
-              <Button variant="danger" onClick={handleDeleteAccount} disabled={confirmText !== "DELETE" || busy !== ""} className="w-full sm:w-auto">
-                {busy === "account" && <Loader2 size={16} className="animate-spin" />}
-                Delete my account
-              </Button>
-            </div>
+            <Button variant="danger" onClick={() => setAskDeleteAccount(true)} disabled={busy !== ""} className="mt-4 w-full sm:w-auto">
+              Delete my account
+            </Button>
             {message?.where === "account" && (
               <div className="mt-4">
                 <Alert tone={message.tone}>{message.text}</Alert>

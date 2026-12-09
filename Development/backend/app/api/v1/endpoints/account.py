@@ -1,19 +1,19 @@
 import logging
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import select
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.config import settings
-from app.core.firebase import revoke_refresh_tokens
+from app.core.firebase import delete_firebase_user, revoke_refresh_tokens
 from app.core.rate_limit import limiter
 from app.database import get_db
-from app.models.document import Document
 from app.models.user import AuditLog, User
 from app.schemas.user import GdprExportResponse, MessageResponse, ProfileUpdateRequest, UserResponse
+from app.services.account_deletion import purge_user_account
 from app.services.document.storage import delete_from_gcs
+from app.services.email_sender import send_account_deleted_email
 
 logger = logging.getLogger(__name__)
 
@@ -68,41 +68,28 @@ async def update_profile(
 @limiter.limit(settings.rate_limit_api)
 async def delete_account(
     request: Request,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> MessageResponse:
-    
-    docs_result = await db.execute(
-        select(Document).where(Document.user_id == current_user.id)
-    )
-    user_documents = docs_result.scalars().all()
-    
-    for doc in user_documents:
-        if doc.s3_key:
-            try:
-                delete_from_gcs(doc.s3_key)
-            except Exception as e:
-                logger.error(f"Failed to delete GCS file {doc.s3_key} during account deletion: {e}")
-        
-        doc.is_deleted = True
-        doc.deleted_at = datetime.now(timezone.utc)
-
-    current_user.is_active = False
-    current_user.updated_at = datetime.now(timezone.utc)
-
-    revoke_refresh_tokens(current_user.firebase_uid)
-
+    firebase_uid = current_user.firebase_uid
     db.add(
         AuditLog(
-            actor_uid=current_user.firebase_uid,
+            actor_uid=firebase_uid,
             action="ACCOUNT_DEACTIVATED_AND_FILES_PURGED",
-            resource=f"user:{current_user.firebase_uid}",
+            resource=f"user:{firebase_uid}",
             ip_address=_client_ip(request),
         )
     )
+    original_email = await purge_user_account(
+        db,
+        current_user,
+        delete_file=delete_from_gcs,
+        revoke_tokens=revoke_refresh_tokens,
+        delete_auth_user=delete_firebase_user,
+    )
+    background_tasks.add_task(send_account_deleted_email, original_email)
 
-    await db.commit()
-    
     return MessageResponse(
         message="Account deactivated and associated files permanently wiped from storage."
     )

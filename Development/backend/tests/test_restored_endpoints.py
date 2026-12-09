@@ -19,7 +19,13 @@ from app.api import translation_router as tr
 from app.api.deps import get_current_user
 from app.core.rate_limit import limiter
 from app.database import Base, get_db
+from app.models.chat import ChatMessage, ChatRole
 from app.models.document import Document
+from app.models.notice import Notice
+from app.models.preference import UserPreference
+from app.models.review import ClauseReview, ClauseSource, DocumentReview
+from app.models.timeline import TimelineEvent
+from app.models.topic_correction import TopicCorrection
 from app.models.user import User
 
 LEASE = """1. The monthly rent is €1,800 per month.
@@ -59,9 +65,11 @@ def ctx(monkeypatch):
     app.dependency_overrides[get_current_user] = user_override
     app.dependency_overrides[tr.get_genai_client] = lambda: object()
 
-    deleted, revoked, n = [], [], itertools.count(1)
+    deleted, revoked, deleted_firebase, goodbye_emails, n = [], [], [], [], itertools.count(1)
     monkeypatch.setattr(tr, "delete_from_gcs", deleted.append)
     monkeypatch.setattr(tr, "revoke_refresh_tokens", revoked.append)
+    monkeypatch.setattr(tr, "delete_firebase_user", deleted_firebase.append)
+    monkeypatch.setattr(tr, "send_account_deleted_email", goodbye_emails.append)
     monkeypatch.setattr(tr.magic, "from_buffer", lambda b, mime=True: "application/pdf")
 
     def fake_pipeline(**kw):
@@ -76,8 +84,9 @@ def ctx(monkeypatch):
             return (await s.execute(stmt)).scalars().all()
 
     ns = types.SimpleNamespace(
-        client=TestClient(app), deleted=deleted, revoked=revoked, engine=engine,
-        query=lambda stmt: asyncio.run(query(stmt)),
+        client=TestClient(app), deleted=deleted, revoked=revoked,
+        deleted_firebase=deleted_firebase, goodbye_emails=goodbye_emails,
+        engine=engine, query=lambda stmt: asyncio.run(query(stmt)),
     )
     yield ns
     asyncio.run(engine.dispose())
@@ -240,11 +249,44 @@ def test_gdpr_export(ctx):
 
 
 def test_delete_account_wipes_files_and_revokes_tokens(ctx):
-    upload(ctx)
+    body = upload(ctx)
+    doc_id = body["id"]
+    clause_id = ctx.query(select(ClauseReview))[0].id
+
+    # Seed chat, topic correction, notice, timeline event, and preferences for user-1.
+    async def seed_extras():
+        async with AsyncSession(ctx.engine) as s:
+            s.add(ChatMessage(document_id=doc_id, user_id="user-1", role=ChatRole.USER, content="hi"))
+            s.add(TopicCorrection(
+                clause_review_id=clause_id, user_id="user-1", clause_text="test", user_topic="deposit",
+            ))
+            await s.commit()
+
+    asyncio.run(seed_extras())
+    assert ctx.client.post("/api/events", json={"title": "Rent", "date": "2026-12-01", "kind": "rent", "note": ""}).status_code == 201
+    assert ctx.client.patch("/api/me/preferences", json={"explanationDetail": "detailed"}).status_code == 200
+
     assert ctx.client.delete("/api/me").status_code == 204
     assert ctx.deleted == ["documents/user-1/1.txt"]
     assert ctx.revoked == ["fb-1"]
-    assert ctx.query(select(User).where(User.id == "user-1"))[0].is_active is False
+    assert ctx.deleted_firebase == ["fb-1"]
+    assert ctx.goodbye_emails == ["tenant@example.com"]
+
+    assert ctx.query(select(Document).where(Document.user_id == "user-1")) == []
+    assert ctx.query(select(DocumentReview).where(DocumentReview.document_id == doc_id)) == []
+    assert ctx.query(select(ClauseReview)) == []
+    assert ctx.query(select(ClauseSource)) == []
+    assert ctx.query(select(ChatMessage).where(ChatMessage.user_id == "user-1")) == []
+    assert ctx.query(select(TopicCorrection).where(TopicCorrection.user_id == "user-1")) == []
+    assert ctx.query(select(Notice).where(Notice.user_id == "user-1")) == []
+    assert ctx.query(select(TimelineEvent).where(TimelineEvent.user_id == "user-1")) == []
+    assert ctx.query(select(UserPreference).where(UserPreference.user_id == "user-1")) == []
+
+    user = ctx.query(select(User).where(User.id == "user-1"))[0]
+    assert user.is_active is False
+    assert user.email != "tenant@example.com"
+    assert user.display_name is None
+    assert user.phone_number is None
 
 
 # ── Preferences ───────────────────────────────────────────────────────────────

@@ -22,6 +22,7 @@ rules:
     check: {type: deposit_max_months, max_months: 1}
     explain_fail_law: "A landlord cannot ask for a deposit of more than one month's rent. This clause asks for about {months} months."
     explain_fail_guidance: "The RTB advises that a deposit should not be more than one month's rent. This clause asks for about {months} months."
+    flag_reason: asks for more than one month's rent as a deposit
     explain_ok: "The deposit is within the one-month limit."
     explain_unsure: "We could not work out the deposit. {reason}"
     next_steps:
@@ -44,6 +45,7 @@ rules:
     check: {type: deposit_retention}
     explain_fail_law: "A landlord can only keep part of a deposit for unpaid rent, unpaid bills, damage beyond normal wear and tear, or not enough notice. This clause lets the landlord keep the deposit without giving any of these reasons."
     explain_fail_guidance: "The RTB says a landlord should only keep part of a deposit for unpaid rent, unpaid bills or damage beyond normal wear and tear. This clause lets the landlord keep it without a reason."
+    flag_reason: lets the landlord keep the deposit without giving a reason
     explain_ok: "The clause gives a lawful reason for keeping part of the deposit."
     explain_unsure: "{reason}"
     next_steps:
@@ -68,6 +70,7 @@ rules:
       table: []                # FILL IN FROM THE STATUTE: - {min_months: 0, max_months: 6, days: <n>}
     explain_fail_law: "The notice in this clause is shorter than the law requires. You need at least {required_days} days, and this gives {notice_days}."
     explain_fail_guidance: "The notice in this clause is shorter than advised."
+    flag_reason: gives less notice than the law requires
     explain_ok: "The notice period is long enough."
     explain_unsure: "We cannot check this notice period yet. {reason}"
     next_steps:
@@ -89,6 +92,7 @@ rules:
     check: {type: entry_without_notice}
     explain_fail_law: "A landlord must respect your right to live in the home in peace. This clause lets the landlord enter without notice."
     explain_fail_guidance: "The RTB advises that a landlord should give reasonable notice before entering. This clause lets the landlord enter without notice."
+    flag_reason: lets the landlord enter without notice
     explain_ok: "The clause asks the landlord for notice before entering."
     explain_unsure: "{reason}"
     next_steps:
@@ -110,6 +114,7 @@ rules:
     check: {type: rent_review_min_months, min_months: 12}
     explain_fail_law: "The law limits how often rent can be reviewed. This clause allows a review about every {months} months."
     explain_fail_guidance: "The RTB advises that rent can only be reviewed once in any 12 months. This clause allows a review about every {months} months."
+    flag_reason: allows rent to be reviewed more often than once in 12 months
     explain_ok: "The clause does not allow the rent to be reviewed more often than once every 12 months."
     explain_unsure: "We could not tell how often the rent can be reviewed. {reason}"
     next_steps:
@@ -138,6 +143,7 @@ rules:
       - (must|shall|will)\s+(leave|vacate)\b.{0,30}\bimmediately
     explain_fail_law: A landlord cannot make a tenant leave at a few hours' notice. A tenancy can only end with the notice and process the law sets out. This clause demands that the tenant leave straight away.
     explain_fail_guidance: The RTB advises that a tenant cannot be made to leave at a few hours' notice. This clause demands that the tenant leave straight away.
+    flag_reason: demands that you leave within hours
     explain_ok: No problem found.
     explain_unsure: '{reason}'
     next_steps:
@@ -166,6 +172,7 @@ rules:
       - rent\b.{0,40}\bincrease\b.{0,40}\bwithout\s+(requiring\s+)?(further\s+)?(notice|notification)
     explain_fail_law: Rent can only be reviewed once in any 12 months, and the landlord must give written notice first. This clause allows rent to rise more often, or automatically without notice.
     explain_fail_guidance: The RTB advises that rent can only be reviewed once in any 12 months, with written notice. This clause allows rent to rise more often, or automatically without notice.
+    flag_reason: lets rent rise more often than the law allows, or without written notice
     explain_ok: No problem found.
     explain_unsure: '{reason}'
     next_steps:
@@ -193,6 +200,7 @@ rules:
       - tenant\b.{0,60}\b(pay|arrange)\b.{0,80}\b(repairs?)\b.{0,100}\b(regardless|irrespective)\b
     explain_fail_law: The landlord is responsible for keeping the structure and main systems of the home in good repair. A tenant cannot be made to pay for repairs whatever the cause.
     explain_fail_guidance: The RTB advises that the landlord is responsible for structural repairs and for supplied appliances unless the tenant caused the damage.
+    flag_reason: makes you pay for repairs that are the landlord's responsibility
     explain_ok: No problem found.
     explain_unsure: '{reason}'
     next_steps:
@@ -220,6 +228,7 @@ rules:
       - waive[sd]?\b.{0,60}\b(right|rights)\b.{0,60}\b(RTB|dispute|complaint)
     explain_fail_law: A tenant cannot be made to give up the right to bring a dispute to the RTB. Terms like this have no legal effect.
     explain_fail_guidance: The RTB advises that a tenant keeps the right to bring a dispute to the RTB, whatever the lease says.
+    flag_reason: takes away your right to bring a dispute to the RTB
     explain_ok: No problem found.
     explain_unsure: '{reason}'
     next_steps:
@@ -246,6 +255,7 @@ rules:
       - (disconnect|cut\s+off|switch\s+off|turn\s+off|withhold)\b.{0,40}\b(electricity|water|gas|heating|power|utilities)
     explain_fail_law: A landlord cannot cut off electricity, water or heating to force a tenant to pay. Rent arrears must be dealt with through the proper process.
     explain_fail_guidance: The RTB advises that a landlord should not cut off electricity, water or heating because rent is late.
+    flag_reason: lets the landlord cut off electricity, water or heating
     explain_ok: No problem found.
     explain_unsure: '{reason}'
     next_steps:
@@ -273,6 +283,7 @@ rules:
       - sell\b.{0,40}\b(belongings|possessions|goods)
     explain_fail_law: A landlord cannot take or sell a tenant's belongings to recover rent. Unpaid rent must be dealt with through the RTB or the courts.
     explain_fail_guidance: The RTB advises that a landlord should not take or sell a tenant's belongings because of unpaid rent.
+    flag_reason: lets the landlord take or sell your belongings
     explain_ok: No problem found.
     explain_unsure: '{reason}'
     next_steps:
@@ -300,6 +311,7 @@ rules:
       - waive\w*\b.{0,60}\b(minimum|housing)\b.{0,30}\bstandards?
     explain_fail_law: Every rented home must meet minimum housing standards. A tenant cannot agree to live in a home that does not.
     explain_fail_guidance: The RTB advises that rented homes must meet minimum standards, whatever the lease says.
+    flag_reason: asks you to accept a home that may not meet minimum housing standards
     explain_ok: No problem found.
     explain_unsure: '{reason}'
     next_steps:
@@ -326,6 +338,7 @@ rules:
       - (assessment|decision|determination|deductions?)\b.{0,100}\bfinal\s+and\s+binding
     explain_fail_law: A landlord cannot decide deposit deductions alone with no right of challenge.
     explain_fail_guidance: The RTB advises that a tenant can dispute deposit deductions. This clause says the landlord's decision is final.
+    flag_reason: makes the landlord's decision on deposit deductions final
     explain_ok: No problem found.
     explain_unsure: '{reason}'
     next_steps:
@@ -353,6 +366,7 @@ rules:
       - (non-refundable|compulsory|mandatory)\s+(cleaning|admin\w*|exit)\s+fee
     explain_fail_law: A fixed fee that is charged whatever the condition of the property may not be lawful.
     explain_fail_guidance: The RTB advises that a landlord can only claim for damage beyond normal wear and tear, not for a fixed fee whatever the condition.
+    flag_reason: charges a fixed fee whatever the condition of the property
     explain_ok: No problem found.
     explain_unsure: '{reason}'
     next_steps:
@@ -379,6 +393,7 @@ rules:
       - (two|three|four|five|six|2|3|4|5|6)\s+months['’]?\s+rent\s+in\s+advance
     explain_fail_law: A landlord cannot ask for large amounts of rent in advance.
     explain_fail_guidance: The RTB advises that a landlord should not ask for more than one month's rent in advance.
+    flag_reason: asks for a large amount of rent in advance
     explain_ok: No problem found.
     explain_unsure: '{reason}'
     next_steps:
@@ -405,6 +420,7 @@ rules:
       - inspection\b.{0,100}\b(whether|regardless)\b.{0,30}\b(or\s+not\s+)?(the\s+)?tenant\b.{0,30}\b(present|home|consent)
     explain_fail_law: A landlord cannot enter the home on a fixed schedule without the tenant being told or agreeing.
     explain_fail_guidance: The RTB advises that a landlord should give notice and arrange a time that suits the tenant before inspecting.
+    flag_reason: lets the landlord inspect on a fixed schedule without agreeing a time
     explain_ok: No problem found.
     explain_unsure: '{reason}'
     next_steps:
@@ -430,6 +446,7 @@ rules:
       - (either\s+party|landlord)\b.{0,60}\bterminate\b.{0,80}\b(without\s+(having\s+to\s+)?(specify|giv|stat)\w*\s+(a\s+|any\s+)?reason)
     explain_fail_law: A landlord can only end a tenancy for the reasons the law allows and with the notice the law requires. A no-reason 30-day notice is not enough.
     explain_fail_guidance: The RTB advises that a landlord can only end a tenancy for set reasons and with the right notice.
+    flag_reason: lets the landlord end the tenancy without a valid reason
     explain_ok: No problem found.
     explain_unsure: '{reason}'
     next_steps:
@@ -457,6 +474,7 @@ rules:
       - (terminat\w*|end\w*)\b.{0,40}\btenancy\b.{0,80}\b(complain\w*)
     explain_fail_law: A landlord cannot end a tenancy as a punishment for the tenant complaining about maintenance or housing standards.
     explain_fail_guidance: The RTB advises that a tenant should not be penalised for making a complaint.
+    flag_reason: lets the landlord end the tenancy because you complain
     explain_ok: No problem found.
     explain_unsure: '{reason}'
     next_steps:
@@ -483,6 +501,7 @@ rules:
       - absolute\s+discretion
     explain_fail_law: A landlord cannot refuse reasonable requests at absolute discretion.
     explain_fail_guidance: The RTB advises that a landlord should not unreasonably refuse reasonable requests.
+    flag_reason: lets the landlord refuse reasonable requests at will
     explain_ok: No problem found.
     explain_unsure: '{reason}'
     next_steps:
