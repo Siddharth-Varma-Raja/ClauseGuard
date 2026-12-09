@@ -16,11 +16,11 @@ from google import genai
 from google.genai import types
 
 from app.config import settings
-from app.api.deps import get_current_user
+from app.api.deps import enforce_daily_chat_limit, get_current_user
 from app.database import get_db
 from app.models.chat import ChatMessage, ChatRole
 from app.models.document import Document
-from app.models.user import User
+from app.models.user import AuditLog, User
 from app.schemas.chat import (
     ChatHistoryResponse,
     ChatMessageBase,
@@ -89,7 +89,7 @@ async def retrieve_relevant_context(
 async def ask_clauseguard_bot(
     request: ChatRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(enforce_daily_chat_limit),
 ):
     try:
         lease_context = await retrieve_relevant_context(request.document_id, current_user.id, db)
@@ -134,7 +134,7 @@ async def ask_clauseguard_bot(
 
         reply_text = response.text
 
-        # ── Persist both the user message and AI reply ─────────────────────────
+        # ── Persist both the user message, AI reply, and daily quota log ───────
         db.add(ChatMessage(
             document_id=request.document_id,
             user_id=current_user.id,
@@ -146,6 +146,11 @@ async def ask_clauseguard_bot(
             user_id=current_user.id,
             role=ChatRole.MODEL,
             content=reply_text,
+        ))
+        db.add(AuditLog(
+            actor_uid=current_user.firebase_uid,
+            action="AI_CHAT_QUESTION",
+            resource=f"document:{request.document_id}",
         ))
         await db.commit()
 
