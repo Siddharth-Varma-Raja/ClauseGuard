@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { sendEmailVerification, signOut } from "firebase/auth";
+import { signOut } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { MailCheck } from "lucide-react";
 import { auth } from "@/lib/firebase";
+import { sendConfirmLink } from "@/lib/emailLinks";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/Button";
 
@@ -54,11 +55,11 @@ export default function VerifyEmailPage() {
     }
 
     async function resend() {
-        if (!auth.currentUser) return;
+        if (!auth.currentUser?.email) return;
         setError("");
         setMessage("");
         try {
-            await sendEmailVerification(auth.currentUser, { url: `${window.location.origin}/dashboard` });
+            await sendConfirmLink(auth.currentUser.email);
             setMessage("We've sent a new link. Check your inbox and spam folder.");
             setWait(60);
         } catch (err) {

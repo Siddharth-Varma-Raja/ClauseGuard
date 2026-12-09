@@ -6,22 +6,12 @@ import { useEffect, useState } from "react";
 import { Eye, EyeOff, ArrowRight, Lock, Mail } from "lucide-react";
 
 import { useRouter } from "next/navigation";
-import { signInWithEmailAndPassword, sendSignInLinkToEmail } from "firebase/auth";
+import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { sendResetLink } from "@/lib/emailLinks";
 import { FirebaseError } from "firebase/app";
 import Alert from "@/components/ui/Alert";
 import GoogleButton from "@/components/auth/GoogleButton";
-
-// Firebase won't let this project change where reset emails point, so a reset link
-// would open Firebase's own page. A sign-in link is sent instead: Firebase passes those
-// straight on to our /reset-password page, which signs the user in and sets the new password.
-export const RESET_EMAIL_KEY = "cg_reset_email";
-
-async function sendResetEmail(email: string) {
-  const url = `${window.location.origin}/reset-password?email=${encodeURIComponent(email)}`;
-  await sendSignInLinkToEmail(auth, email, { url, handleCodeInApp: true });
-  window.localStorage.setItem(RESET_EMAIL_KEY, email);
-}
 
 export default function LoginForm() {
   const [email, setEmail] = useState("");
@@ -55,7 +45,7 @@ export default function LoginForm() {
         await signInWithEmailAndPassword(auth, email, password);
         router.replace("/dashboard");
       } else {
-        await sendResetEmail(email);
+        await sendResetLink(email);
         setSuccess("Reset link sent. Check your email.");
         setSubmitting(false);
         setIslogin(true);

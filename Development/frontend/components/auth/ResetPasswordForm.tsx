@@ -17,7 +17,7 @@ import { ArrowRight, Check, CircleCheck, Eye, EyeOff, Loader2, Lock, TriangleAle
 import { auth } from "@/lib/firebase";
 import { Button } from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
-import { RESET_EMAIL_KEY } from "@/components/auth/LoginForm";
+import { RESET_EMAIL_KEY } from "@/lib/emailLinks";
 
 const MIN_LENGTH = 8;
 
@@ -27,10 +27,11 @@ const inputClass =
 export default function ResetPasswordForm() {
     const params = useSearchParams();
     const code = params.get("oobCode") ?? "";
-    const verifying = params.get("mode") === "verifyEmail";
-    // "Forgot password" sends a sign-in link (see LoginForm): the user is signed in from it,
-    // then sets a new password on their account.
+    // Reset and confirm emails send sign-in links (see lib/emailLinks). For a reset the user
+    // is signed in from it, then sets a new password; for a confirm, signing in is enough.
     const linkSignIn = params.get("mode") === "signIn";
+    const confirming = linkSignIn && params.get("confirm") === "1";
+    const verifying = params.get("mode") === "verifyEmail" || confirming;
     const started = useRef(false);
     const router = useRouter();
     const [status, setStatus] = useState<"checking" | "ready" | "invalid" | "done" | "verified" | "no-account">(code ? "checking" : "invalid");
@@ -53,6 +54,12 @@ export default function ResetPasswordForm() {
                     if (getAdditionalUserInfo(result)?.isNewUser) {
                         await result.user.delete().catch(() => signOut(auth));
                         setStatus("no-account");
+                        return;
+                    }
+                    if (confirming) {
+                        await result.user.getIdToken(true);
+                        setStatus("verified");
+                        setTimeout(() => router.replace("/dashboard"), 1500);
                         return;
                     }
                     setEmail(result.user.email ?? address);
@@ -78,7 +85,7 @@ export default function ResetPasswordForm() {
                 setStatus("ready");
             })
             .catch(() => setStatus("invalid"));
-    }, [code, verifying, linkSignIn, params, router]);
+    }, [code, verifying, linkSignIn, confirming, params, router]);
 
     const longEnough = password.length >= MIN_LENGTH;
     const matches = password.length > 0 && password === confirm;
