@@ -39,6 +39,57 @@ const GENERAL_SUGGESTIONS = [
 ];
 const MAX_QUESTION_LENGTH = 1000;
 
+function inline(text: string) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.length > 4 && part.startsWith("**") && part.endsWith("**") ? (
+      <strong key={i} className="font-semibold text-brand-dark">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      part
+    ),
+  );
+}
+
+function Answer({ text }: { text: string }) {
+  const blocks: React.ReactNode[] = [];
+  let list: { ordered: boolean; items: string[] } | null = null;
+
+  const flush = () => {
+    if (!list) return;
+    const { ordered, items } = list;
+    const children = items.map((item, i) => <li key={i}>{inline(item)}</li>);
+    blocks.push(
+      ordered ? (
+        <ol key={blocks.length} className="list-decimal space-y-1 pl-5 marker:text-mute">{children}</ol>
+      ) : (
+        <ul key={blocks.length} className="list-disc space-y-1 pl-5 marker:text-brand">{children}</ul>
+      ),
+    );
+    list = null;
+  };
+
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    const bullet = line.match(/^[*-]\s+(.*)/);
+    const numbered = line.match(/^\d+[.)]\s+(.*)/);
+    const item = bullet ?? numbered;
+    if (item) {
+      const ordered = !bullet;
+      if (!list || list.ordered !== ordered) {
+        flush();
+        list = { ordered, items: [] };
+      }
+      list.items.push(item[1]);
+    } else {
+      flush();
+      if (line) blocks.push(<p key={blocks.length}>{inline(line.replace(/^#+\s*/, ""))}</p>);
+    }
+  }
+  flush();
+  return <>{blocks}</>;
+}
+
 function BotAvatar({ big = false }: { big?: boolean }) {
   return (
     <span
@@ -291,9 +342,9 @@ export default function AskClauseGuard({
               <div key={i} className="flex animate-fade-up items-start gap-2.5">
                 <BotAvatar />
                 <div className="min-w-0 max-w-[85%]">
-                  <p className="whitespace-pre-wrap rounded-2xl rounded-tl-md border border-line bg-white px-4 py-3 text-sm leading-relaxed text-ink shadow-sm">
-                    {m.text}
-                  </p>
+                  <div className="space-y-2 rounded-2xl rounded-tl-md border border-line bg-white px-4 py-3 text-sm leading-relaxed text-ink shadow-sm">
+                    <Answer text={m.text} />
+                  </div>
                   <button
                     type="button"
                     onClick={() => copy(m.text, i)}
