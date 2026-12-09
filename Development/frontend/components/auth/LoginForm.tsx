@@ -10,6 +10,7 @@ import { signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/aut
 import { auth } from "@/lib/firebase";
 import { FirebaseError } from "firebase/app";
 import Alert from "@/components/ui/Alert";
+import GoogleButton from "@/components/auth/GoogleButton";
 
 export default function LoginForm() {
   const [email, setEmail] = useState("");
@@ -93,6 +94,8 @@ export default function LoginForm() {
               <Alert tone="success">{success}</Alert>
             </div>
           )}
+
+          <GoogleButton />
 
           <form onSubmit={handleSubmit} className="space-y-4 animate-fade-up [animation-delay:120ms]">
             <div>

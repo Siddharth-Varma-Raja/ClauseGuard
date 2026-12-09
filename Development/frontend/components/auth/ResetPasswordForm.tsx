@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { confirmPasswordReset, verifyPasswordResetCode } from "firebase/auth";
+import { useRouter, useSearchParams } from "next/navigation";
+import { applyActionCode, confirmPasswordReset, verifyPasswordResetCode } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { ArrowRight, Check, CircleCheck, Eye, EyeOff, Loader2, Lock, TriangleAlert } from "lucide-react";
 import { auth } from "@/lib/firebase";
@@ -16,8 +16,11 @@ const inputClass =
     "w-full min-h-12 rounded-2xl border border-line bg-white pl-11 pr-12 text-base outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand";
 
 export default function ResetPasswordForm() {
-    const code = useSearchParams().get("oobCode") ?? "";
-    const [status, setStatus] = useState<"checking" | "ready" | "invalid" | "done">(code ? "checking" : "invalid");
+    const params = useSearchParams();
+    const code = params.get("oobCode") ?? "";
+    const verifying = params.get("mode") === "verifyEmail";
+    const router = useRouter();
+    const [status, setStatus] = useState<"checking" | "ready" | "invalid" | "done" | "verified">(code ? "checking" : "invalid");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirm, setConfirm] = useState("");
@@ -27,13 +30,24 @@ export default function ResetPasswordForm() {
 
     useEffect(() => {
         if (!code) return;
+        if (verifying) {
+            applyActionCode(auth, code)
+                .then(async () => {
+                    setStatus("verified");
+                    await auth.currentUser?.reload();
+                    await auth.currentUser?.getIdToken(true);
+                    setTimeout(() => router.replace("/dashboard"), 1500);
+                })
+                .catch(() => setStatus("invalid"));
+            return;
+        }
         verifyPasswordResetCode(auth, code)
             .then((address) => {
                 setEmail(address);
                 setStatus("ready");
             })
             .catch(() => setStatus("invalid"));
-    }, [code]);
+    }, [code, verifying, router]);
 
     const longEnough = password.length >= MIN_LENGTH;
     const matches = password.length > 0 && password === confirm;
@@ -59,6 +73,43 @@ export default function ResetPasswordForm() {
             <div className="flex flex-col items-center py-10 text-mute">
                 <Loader2 size={26} className="animate-spin text-brand" />
                 <p className="mt-3 text-sm">Checking your link…</p>
+            </div>
+        );
+    }
+
+    if (status === "verified") {
+        return (
+            <div className="w-full max-w-md animate-fade-up text-center">
+                <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-ok-bg text-ok animate-pop-in">
+                    <CircleCheck size={28} />
+                </span>
+                <h1 className="mt-4 font-display text-2xl font-bold text-brand-dark">Email confirmed</h1>
+                <p role="status" className="mt-2 text-sm text-slate-500">Thanks. Taking you to your dashboard…</p>
+                <Link
+                    href="/dashboard"
+                    className="group mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-dark px-6 font-semibold text-white hover:bg-brand"
+                >
+                    Go to dashboard
+                    <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
+                </Link>
+            </div>
+        );
+    }
+
+    if (status === "invalid" && verifying) {
+        return (
+            <div className="w-full max-w-md animate-fade-up text-center">
+                <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-warn-bg text-warn-solid">
+                    <TriangleAlert size={26} />
+                </span>
+                <h1 className="mt-4 font-display text-2xl font-bold text-brand-dark">This link has expired</h1>
+                <p className="mt-2 text-sm text-slate-500">Confirmation links work once. Log in and ask for a new one.</p>
+                <Link
+                    href="/verify-email"
+                    className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-dark px-6 font-semibold text-white hover:bg-brand"
+                >
+                    Send a new link
+                </Link>
             </div>
         );
     }
