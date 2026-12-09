@@ -26,7 +26,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload
 
-from app.api.deps import get_current_user
+from app.api.deps import enforce_daily_chat_limit, get_current_user
 from app.config import settings
 from app.core.rate_limit import limiter
 from app.core.firebase import revoke_refresh_tokens
@@ -793,7 +793,7 @@ async def ask_clause_question(
     analysis_id: str,
     clause_id: str,
     body: ClauseQuestionRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(enforce_daily_chat_limit),
     db: AsyncSession = Depends(get_db),
 ) -> ClauseQuestionResponse:
     """
@@ -819,11 +819,15 @@ async def ask_clause_question(
         )
 
     system_instruction = (
-        "You are the ClauseGuard Legal Assistant. You are an expert in Irish residential tenancy law (Residential Tenancies Acts). "
-        "Answer the tenant's question about the specific lease clause below. "
-        "Evaluate the clause strictly under Irish RTB regulations. "
+        "You are ClauseGuard, a warm, approachable guide helping tenants in Ireland "
+        "understand their lease clauses and RTB rights. "
+        "Write like a helpful human—use natural contractions (like 'you're', 'don't', 'it's') "
+        "and plain everyday English rather than stiff legal jargon. "
+        "Start by directly answering what this specific clause means for the tenant in practical terms, "
+        "then briefly explain how Irish residential tenancy law (Residential Tenancies Acts / RTB rules) applies. "
+        "Avoid robotic openers like 'Certainly!', 'Great question!', or 'Based on the provided clause'. "
         "Return plain text only (do NOT return HTML or markdown tags). "
-        "Keep your answer concise, clear, and actionable in plain English."
+        "Keep your reply concise, clear, and actionable, and remind the tenant this is information, not formal legal advice."
     )
 
     # Only the tenant's own earlier questions are used from the history. AI
@@ -849,7 +853,7 @@ async def ask_clause_question(
                 contents=contents,
                 config=types.GenerateContentConfig(
                     system_instruction=system_instruction,
-                    temperature=0.2,
+                    temperature=0.45,
                     max_output_tokens=1024,
                 ),
             ),
@@ -863,6 +867,15 @@ async def ask_clause_question(
             f"Irish Residential Tenancies legislation provides mandatory statutory protections regarding "
             f"notice periods, peaceful occupation, and rent pressure zone limits that override contradictory contract terms."
         )
+
+    db.add(
+        AuditLog(
+            actor_uid=current_user.firebase_uid,
+            action="AI_CHAT_QUESTION",
+            resource=f"clause:{clause_id}",
+        )
+    )
+    await db.commit()
 
     return ClauseQuestionResponse(answer=reply.strip())
 
