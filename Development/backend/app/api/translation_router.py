@@ -26,7 +26,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload
 
-from app.api.deps import get_current_user
+from app.api.deps import enforce_daily_chat_limit, get_current_user
 from app.config import settings
 from app.core.rate_limit import limiter
 from app.core.firebase import revoke_refresh_tokens
@@ -793,7 +793,7 @@ async def ask_clause_question(
     analysis_id: str,
     clause_id: str,
     body: ClauseQuestionRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(enforce_daily_chat_limit),
     db: AsyncSession = Depends(get_db),
 ) -> ClauseQuestionResponse:
     """
@@ -867,6 +867,15 @@ async def ask_clause_question(
             f"Irish Residential Tenancies legislation provides mandatory statutory protections regarding "
             f"notice periods, peaceful occupation, and rent pressure zone limits that override contradictory contract terms."
         )
+
+    db.add(
+        AuditLog(
+            actor_uid=current_user.firebase_uid,
+            action="AI_CHAT_QUESTION",
+            resource=f"clause:{clause_id}",
+        )
+    )
+    await db.commit()
 
     return ClauseQuestionResponse(answer=reply.strip())
 
@@ -1235,4 +1244,3 @@ async def gdpr_export(
         },
         "exportedAt": datetime.now(timezone.utc).isoformat(),
     }
-```[cite: 12]
