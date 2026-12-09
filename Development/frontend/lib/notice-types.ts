@@ -30,9 +30,12 @@ export type Clause = {
 
 export type CorrectionStatus = "pending" | "approved" | "rejected";
 
+export type RiskLevel = "high" | "medium" | "low" | "info";
+
 export type TopicCorrection = {
   id: string;
-  topic: string;
+  topic: string | null;
+  suggestedRisk?: RiskLevel | null;
   note?: string | null;
   status: CorrectionStatus;
   createdAt: string;
@@ -179,7 +182,9 @@ export type ReviewCorrection = {
   id: string;
   clauseText: string;
   modelTopic: string;
-  userTopic: string;
+  userTopic: string | null;
+  modelRisk?: RiskLevel | null;
+  suggestedRisk?: RiskLevel | null;
   note?: string | null;
   status: CorrectionStatus;
   createdAt: string;

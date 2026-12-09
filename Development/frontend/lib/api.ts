@@ -20,6 +20,7 @@ import type {
   ModelVersion,
   RetrainRun,
   ReviewCorrection,
+  RiskLevel,
   TopicCorrection,
 } from "./notice-types";
 import { SAMPLE_ANSWER, SAMPLE_UPDATED_ID, getSampleLease, isSampleId, sampleLandlordEmail } from "./sample-lease";
@@ -393,10 +394,10 @@ export const deleteMyData = deleteMyAccount;
 
 export const getTopics = () => request<{ key: string; title: string }[]>("/topics");
 
-export const sendTopicCorrection = (analysisId: string, clauseId: string, topic: string, note: string) =>
+export const sendTopicCorrection = (analysisId: string, clauseId: string, topic: string, suggestedRisk: RiskLevel | "", note: string) =>
   request<TopicCorrection>(`/analyses/${id(analysisId)}/clauses/${id(clauseId)}/topic-correction`, {
     method: "POST",
-    body: JSON.stringify({ topic, note: note || null }),
+    body: JSON.stringify({ topic: topic || null, suggestedRisk: suggestedRisk || null, note: note || null }),
   });
 
 export const getReviewQueue = () => requestUncached<ReviewCorrection[]>("/admin/corrections?status=pending");

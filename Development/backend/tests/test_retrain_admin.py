@@ -122,7 +122,7 @@ def test_review_queue_approve_reject_and_undo(ctx):
     add_correction(ctx, "Already decided.", "fees", status="rejected")
     queue = ctx.client.get("/api/admin/corrections?status=pending").json()
     assert [q["id"] for q in queue] == [a]
-    assert set(queue[0]) == {"id", "clauseText", "modelTopic", "userTopic", "note", "status", "createdAt"}
+    assert set(queue[0]) == {"id", "clauseText", "modelTopic", "userTopic", "modelRisk", "suggestedRisk", "note", "status", "createdAt"}
     for new in ("approved", "rejected", "pending"):
         r = ctx.client.patch(f"/api/admin/corrections/{a}", json={"status": new})
         assert r.status_code == 200 and r.json()["status"] == new
@@ -284,3 +284,16 @@ def test_the_default_floor_is_just_under_the_current_model_score(ctx):
     rid = _version_row(ctx, "v3", new=0.46, old=0.46)                  # not worse than its predecessor, but under the 0.47 floor
     r = ctx.client.post(f"/api/admin/retrain/{rid}/deploy")
     assert r.status_code == 409 and "minimum of 0.47" in r.json()["detail"]
+
+
+def test_a_suggested_risk_alone_never_counts_as_a_training_correction(ctx):
+    async def go(s):
+        s.add(TopicCorrection(user_id="tenant-1", clause_text="Only the risk was disputed.", model_topic="other",
+                              user_topic=None, suggested_risk="low", status="approved"))
+        await s.commit()
+    ctx.run(go)
+    add_correction(ctx, "A topic correction.", "deposit", status="approved")
+    assert ctx.client.get("/api/admin/model").json()["approvedSinceRetrain"] == 1      # only the one with a topic
+    queue = ctx.client.get("/api/admin/corrections?status=approved").json()
+    risk_only = next(q for q in queue if q["clauseText"] == "Only the risk was disputed.")
+    assert risk_only["userTopic"] is None and risk_only["suggestedRisk"] == "low" and risk_only["modelRisk"] is None
