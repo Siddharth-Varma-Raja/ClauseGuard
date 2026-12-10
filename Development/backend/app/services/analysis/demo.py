@@ -216,10 +216,12 @@ def lease_facts(text: str) -> dict[str, Any]:
     rent_match = _RENT_BEFORE.search(text) or _RENT_AFTER.search(text)
     start, end = _find_dates(text)
 
-    # A stated term wins; otherwise it is worked out from the two dates.
-    term_months = _term_months(text)
-    if term_months is None and start and end:
+    # Two dates settle the length. A stated term is only used without an end date, because leases
+    # mention other periods too ("after a period of 6 months" for Part 4 rights, notice periods).
+    if start and end:
         term_months = _whole_months(start, end) or None
+    else:
+        term_months = _term_months(text)
     # With a start and a term but no written end date, the term ends the day before the anniversary.
     if end is None and start and term_months:
         end = _add_months(start, term_months) - timedelta(days=1)

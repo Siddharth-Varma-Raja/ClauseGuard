@@ -35,6 +35,15 @@ def test_dates_and_term(text, start, end, months):
     assert (facts["tenancy_start"], facts["tenancy_end"], facts["term_months"]) == (start, end, months)
 
 
+def test_dates_beat_other_periods_in_the_lease():
+    text = (
+        "2. The tenancy commences on 1st April 2026 and ends on 31st March 2027." + GAP
+        + "9. After a period of 6 months the Tenant acquires Part 4 rights."
+    )
+    facts = lease_facts(text)
+    assert (facts["tenancy_end"], facts["term_months"]) == ("2027-03-31", 12)
+
+
 def test_no_dates():
     facts = lease_facts("The Tenant shall pay rent monthly in advance.")
     assert facts["tenancy_start"] is None and facts["tenancy_end"] is None and facts["term_months"] is None
