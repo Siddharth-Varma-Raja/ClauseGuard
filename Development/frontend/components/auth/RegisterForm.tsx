@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/Button";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, User, Lock, Mail, ArrowRight } from "lucide-react";
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { sendConfirmLink } from "@/lib/emailLinks";
 import { FirebaseError } from "firebase/app";
 import { auth } from "@/lib/firebase";
 import { startOnboarding } from "@/components/GuidedTour";
@@ -73,9 +72,8 @@ export default function RegisterForm() {
     try {
       const { user } = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(user, { displayName: name });
-      await sendConfirmLink(user.email ?? email).catch(() => { });
       startOnboarding(user.uid);
-      router.replace("/verify-email");
+      router.replace("/dashboard");
     } catch (err: unknown) {
       setError(signUpError(err));
       setSubmitting(false);
