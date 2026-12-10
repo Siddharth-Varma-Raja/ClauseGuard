@@ -65,6 +65,7 @@ class RuleResult:
     citation: dict[str, Any] | None = None
     law_version: str | None = None
     extracted: dict[str, Any] = field(default_factory=dict)
+    flag_reason: str | None = None            # a short "which ..." phrase saying what is wrong, shown to the tenant
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -128,7 +129,8 @@ def _check_rent_review(clause, ctx, p):
 
 def _check_deposit_retention(clause, ctx, p):
     if extract.deposit_kept_unconditionally(clause.text):
-        return "fail", {}, None
+        m = re.search(extract._KEEP, clause.text, re.I)
+        return "fail", ({"quote": m.group(0)} if m else {}), None
     if not extract.mentions_deposit_keeping(clause.text):
         return "skip", {}, None          # clause is not about keeping the deposit: this rule has nothing to say
     return "unsure", {}, "We could not tell whether the landlord must give a lawful reason to keep the deposit."
@@ -137,8 +139,9 @@ def _check_deposit_retention(clause, ctx, p):
 def _check_text_patterns(clause, ctx, p):
     """Generic rule: fail when any regex in fail_if matches the clause. No match = this rule has nothing to say."""
     for pat in p["fail_if"]:
-        if re.search(pat, clause.text, re.I | re.S):
-            return "fail", {}, None
+        m = re.search(pat, clause.text, re.I | re.S)
+        if m:
+            return "fail", {"quote": m.group(0)}, None
     return "skip", {}, None
 
 
@@ -166,7 +169,7 @@ class Engine:
 
     def _run(self, rule, clause, ctx) -> RuleResult:
         base = dict(rule_id=rule["id"], basis=rule["basis"], rule_status=rule["status"],
-                    citation=rule.get("citation"), law_version=self.law_version)
+                    citation=rule.get("citation"), law_version=self.law_version, flag_reason=rule.get("flag_reason"))
         applies = self._applies(rule, ctx)
         if applies is False:
             return None

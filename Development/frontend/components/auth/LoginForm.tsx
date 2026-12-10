@@ -6,10 +6,12 @@ import { useEffect, useState } from "react";
 import { Eye, EyeOff, ArrowRight, Lock, Mail } from "lucide-react";
 
 import { useRouter } from "next/navigation";
-import { signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
+import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { sendResetLink } from "@/lib/emailLinks";
 import { FirebaseError } from "firebase/app";
 import Alert from "@/components/ui/Alert";
+import GoogleButton from "@/components/auth/GoogleButton";
 
 export default function LoginForm() {
   const [email, setEmail] = useState("");
@@ -22,6 +24,10 @@ export default function LoginForm() {
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has("reset")) setIslogin(false);
+    if (sessionStorage.getItem("cg-email-verified")) {
+      sessionStorage.removeItem("cg-email-verified");
+      setSuccess("Your email is confirmed. Log in to continue.");
+    }
   }, []);
   const [submitting, setSubmitting] = useState(false);
 
@@ -43,7 +49,7 @@ export default function LoginForm() {
         await signInWithEmailAndPassword(auth, email, password);
         router.replace("/dashboard");
       } else {
-        await sendPasswordResetEmail(auth, email);
+        await sendResetLink(email);
         setSuccess("Reset link sent. Check your email.");
         setSubmitting(false);
         setIslogin(true);
@@ -93,6 +99,8 @@ export default function LoginForm() {
               <Alert tone="success">{success}</Alert>
             </div>
           )}
+
+          <GoogleButton />
 
           <form onSubmit={handleSubmit} className="space-y-4 animate-fade-up [animation-delay:120ms]">
             <div>
