@@ -17,13 +17,12 @@ function Stat({ label, value, detail, tone }: { label: string; value: string; de
   );
 }
 
-function ProgressBar({ lease, today }: { lease: LeaseInfo; today: string }) {
-  const end = addMonths(lease.start, lease.termMonths);
+function ProgressBar({ lease, end, today }: { lease: LeaseInfo; end: string; today: string }) {
   const total = Math.max(1, daysBetween(lease.start, end));
   const position = (date: string) => Math.min(100, Math.max(0, (daysBetween(lease.start, date) / total) * 100));
   const todayAt = position(today);
   const milestones: Milestone[] = [{ label: "Start", date: lease.start, hint: "The day your tenancy starts." }];
-  if (lease.termMonths > 6) {
+  if (addMonths(lease.start, 6) < end) {
     milestones.push({
       label: "Secure tenancy",
       date: addMonths(lease.start, 6),
@@ -88,11 +87,11 @@ function LeasePicker({ leases, value, onChange }: { leases: LeaseOption[]; value
   );
 }
 
-function leaseStatus(lease: LeaseInfo, today: string) {
-  const end = addMonths(lease.start, lease.termMonths);
+function leaseStatus(lease: LeaseInfo, end: string, today: string) {
   if (today < lease.start) return `Starts ${countdown(lease.start, today)}`;
-  if (today >= end) return "Fixed term has ended";
-  return `Month ${Math.min(lease.termMonths, monthsBetween(lease.start, today) + 1)} of ${lease.termMonths}`;
+  if (today > end) return "Fixed term has ended";
+  const total = lease.termMonths ?? Math.max(1, monthsBetween(lease.start, end));
+  return `Month ${Math.min(total, monthsBetween(lease.start, today) + 1)} of ${total}`;
 }
 
 export default function TenancyStrip({
@@ -126,9 +125,32 @@ export default function TenancyStrip({
     );
   }
 
+  const end = lease.end;
+  if (!end) {
+    return (
+      <section className="mt-4 flex flex-col gap-2 rounded-2xl border border-brand/15 bg-brand-soft px-5 py-4 sm:flex-row sm:items-center sm:gap-8">
+        <div className="sm:w-44">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-brand-dark">
+            <Route size={16} className="text-brand" aria-hidden />
+            Your tenancy
+          </p>
+          {leases.length > 1 ? (
+            <LeasePicker leases={leases} value={lease.id} onChange={onLeaseChange} />
+          ) : (
+            <p className="mt-0.5 truncate text-xs text-mute" title={lease.name}>
+              {lease.name}
+            </p>
+          )}
+        </div>
+        <p className="text-sm text-mute">
+          Started {fmtDate(lease.start)}. The lease doesn&apos;t say when the fixed term ends, so we can&apos;t show how much is left.
+        </p>
+      </section>
+    );
+  }
+
   const deadlines = events.filter((e) => e.kind === "deadline" && isUpcoming(e, today)).sort((a, b) => a.date.localeCompare(b.date));
   const nextRent = events.filter((e) => e.kind === "rent" && isUpcoming(e, today)).sort((a, b) => a.date.localeCompare(b.date))[0];
-  const end = addMonths(lease.start, lease.termMonths);
   const monthsLeft = Math.max(0, monthsBetween(today, end));
 
   return (
@@ -140,7 +162,7 @@ export default function TenancyStrip({
               <Route size={16} className="text-brand" aria-hidden />
               Your tenancy
             </span>
-            <span className="text-xs text-brand sm:hidden">{leaseStatus(lease, today)}</span>
+            <span className="text-xs text-brand sm:hidden">{leaseStatus(lease, end, today)}</span>
           </p>
           {leases.length > 1 ? (
             <LeasePicker leases={leases} value={lease.id} onChange={onLeaseChange} />
@@ -149,9 +171,9 @@ export default function TenancyStrip({
               {lease.name}
             </p>
           )}
-          <p className="mt-0.5 hidden text-xs font-semibold text-brand sm:block">{leaseStatus(lease, today)}</p>
+          <p className="mt-0.5 hidden text-xs font-semibold text-brand sm:block">{leaseStatus(lease, end, today)}</p>
         </div>
-        <ProgressBar lease={lease} today={today} />
+        <ProgressBar lease={lease} end={end} today={today} />
         <p className="mt-1.5 flex justify-between text-[11.5px] text-mute sm:hidden">
           <span>Started {fmtDate(lease.start)}</span>
           <span>Ends {fmtDate(end)}</span>

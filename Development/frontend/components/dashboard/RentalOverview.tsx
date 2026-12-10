@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, CalendarRange, ChevronLeft, ChevronRight, Euro, House, PiggyBank } from "lucide-react";
-import { addMonths, leaseTitle, upcomingEvents } from "@/lib/dashboard";
+import { leaseTitle, upcomingEvents } from "@/lib/dashboard";
 import { addMonths as addWholeMonths, daysBetween, monthsBetween } from "@/lib/timeline";
 import { euro, fmtDate, relativeDays, daysUntil, todayIso } from "@/lib/format";
 import type { Analysis, TimelineEvent } from "@/lib/notice-types";
+import { leaseEndDate } from "@/lib/lease-dates";
 
 const RING = [
   { key: "red", colour: "#ff9b8f", label: "High Risk" },
@@ -173,7 +174,7 @@ export default function RentalOverview({ leases, events }: { leases: Analysis[];
 
   const start = lease.tenancyStart?.slice(0, 10) ?? null;
   const term = lease.termMonths;
-  const end = start && term ? addMonths(start, term) : null;
+  const end = leaseEndDate(lease);
   const rent = lease.monthlyRentCents != null ? lease.monthlyRentCents / 100 : null;
   const deposit = lease.depositCents != null ? lease.depositCents / 100 : null;
 
