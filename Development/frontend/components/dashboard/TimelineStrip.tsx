@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, CalendarClock, CalendarDays, Euro, House, Plus } from "lucide-react";
 import Pager from "@/components/timeline/Pager";
-import { addMonths as lastDayOfTerm } from "@/lib/dashboard";
+import { leaseEndDate } from "@/lib/lease-dates";
 import { addMonths, countdown, daysBetween } from "@/lib/timeline";
 import { todayIso } from "@/lib/format";
 import type { Analysis, TimelineEvent } from "@/lib/notice-types";
@@ -30,7 +30,8 @@ function milestones(lease: Analysis | undefined) {
     { date: start, title: "Tenancy starts" },
     { date: addMonths(start, 6), title: "Part 4 rights start" },
   ];
-  if (lease.termMonths) list.push({ date: lastDayOfTerm(start, lease.termMonths), title: "Fixed term ends" });
+  const end = leaseEndDate(lease);
+  if (end) list.push({ date: end, title: "Fixed term ends" });
   return list;
 }
 
@@ -97,8 +98,9 @@ function Node({ point, today }: { point: Point; today: string }) {
 
 function Overview({ points, shown, lease, today }: { points: Point[]; shown: Point[]; lease: Analysis | undefined; today: string }) {
   const start = lease?.tenancyStart?.slice(0, 10);
-  const from = start && lease?.termMonths ? start : points[0].date;
-  const to = start && lease?.termMonths ? lastDayOfTerm(start, lease.termMonths) : points[points.length - 1].date;
+  const end = lease ? leaseEndDate(lease) : null;
+  const from = start && end ? start : points[0].date;
+  const to = start && end ? end : points[points.length - 1].date;
   const first = points[0].date < from ? points[0].date : from;
   const last = points[points.length - 1].date > to ? points[points.length - 1].date : to;
   const total = daysBetween(first, last);
@@ -108,8 +110,8 @@ function Overview({ points, shown, lease, today }: { points: Point[]; shown: Poi
   const width = Math.max(2, at(shown[shown.length - 1].date) - left);
   const marks = [
     { left: 0, text: `${start && first === start ? "Moved in · " : ""}${dateLabel(first, false)} ${first.slice(0, 4)}`, align: "" },
-    ...(start && lease?.termMonths ? [{ left: at(addMonths(start, 6)), text: `Part 4 rights · ${dateLabel(addMonths(start, 6), false)}`, align: "-translate-x-1/2" }] : []),
-    { left: 100, text: `${start && last === to && lease?.termMonths ? "Lease ends · " : ""}${dateLabel(last, false)} ${last.slice(0, 4)}`, align: "-translate-x-full" },
+    ...(start && end ? [{ left: at(addMonths(start, 6)), text: `Part 4 rights · ${dateLabel(addMonths(start, 6), false)}`, align: "-translate-x-1/2" }] : []),
+    { left: 100, text: `${start && last === to && end ? "Lease ends · " : ""}${dateLabel(last, false)} ${last.slice(0, 4)}`, align: "-translate-x-full" },
   ];
   const now = today >= first && today <= last ? at(today) : null;
 

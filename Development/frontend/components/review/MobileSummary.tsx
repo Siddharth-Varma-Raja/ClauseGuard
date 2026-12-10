@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArrowRight, ChevronRight, CircleCheck, House } from "lucide-react";
+import { leaseEndDate } from "@/lib/lease-dates";
 import type { Analysis, Clause, Status } from "@/lib/notice-types";
 import { STATUS, STATUS_ORDER } from "@/lib/status";
 import { plural, verdictOf } from "@/components/report/shared";
@@ -239,7 +240,7 @@ function Rows({ clauses, emailIds, onOpen }: { clauses: Clause[]; emailIds: stri
 function KeyFacts({ analysis }: { analysis: Analysis }) {
     const { monthlyRentCents: rent, depositCents: deposit, tenancyStart, termMonths } = analysis;
     const start = parseDate(tenancyStart);
-    const end = start && termMonths ? endDate(start, termMonths) : null;
+    const end = parseDate(leaseEndDate(analysis));
     const tooHigh = rent != null && deposit != null && deposit > rent;
 
     const facts = [
@@ -275,12 +276,6 @@ function parseDate(value: string | null) {
     const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (!match) return null;
     return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-}
-
-function endDate(start: Date, months: number) {
-    const end = new Date(start.getFullYear(), start.getMonth() + months, start.getDate());
-    end.setDate(end.getDate() - 1);
-    return end;
 }
 
 function formatDate(date: Date) {

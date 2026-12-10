@@ -8,6 +8,7 @@ import { ArrowLeft, ChevronRight, Download, FileText, Info, LayoutGrid, List, Li
 import Alert from "@/components/ui/Alert";
 import { addEvent, errorMessage, getEvents } from "@/lib/api";
 import type { Analysis, Clause, NewTimelineEvent, Status } from "@/lib/notice-types";
+import { leaseEndDate } from "@/lib/lease-dates";
 import LandlordEmailPanel from "@/components/review/LandlordEmailPanel";
 import { loadRaised, saveRaised } from "@/lib/raisedClauses";
 import { OlderVersionNote, PrintHeader } from "./ReportExtras";
@@ -49,18 +50,10 @@ function euroFromCents(cents: number | null) {
   }).format(amount);
 }
 
-function termEnd(startIso: string, months: number) {
-  const [y, m, d] = startIso.split("-").map(Number);
-  const lastDayOfTargetMonth = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
-  const end = new Date(Date.UTC(y, m - 1 + months, Math.min(d, lastDayOfTargetMonth)) - 24 * 60 * 60 * 1000);
-  return end.toISOString().slice(0, 10);
-}
-
 type Tab = "overview" | "all" | "details" | "actions";
 
 export async function downloadLeaseReport(analysis: Analysis, userName: string, userEmail: string) {
-  const start = analysis.tenancyStart?.slice(0, 10) ?? null;
-  const end = start && analysis.termMonths ? termEnd(start, analysis.termMonths) : null;
+  const end = leaseEndDate(analysis);
   const leaseName = analysis.fileName.replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " ");
   try {
     const blob = await pdf(
@@ -113,7 +106,7 @@ export default function LeaseReport({ analysis }: { analysis: Analysis }) {
 
   const left = flagged.filter((c) => !c.reviewed).length;
   const start = analysis.tenancyStart?.slice(0, 10) ?? null;
-  const end = start && analysis.termMonths ? termEnd(start, analysis.termMonths) : null;
+  const end = leaseEndDate(analysis);
   const leaseName = analysis.fileName.replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " ");
 
   function go(next: Tab) {

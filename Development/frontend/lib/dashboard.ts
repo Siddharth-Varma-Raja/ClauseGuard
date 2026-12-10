@@ -1,5 +1,6 @@
 import { daysUntil, fmtDate, todayIso } from "./format";
 import type { Analysis, AnalysisSummary, NoticeSummary, TimelineEvent } from "./notice-types";
+import { leaseEndDate } from "./lease-dates";
 
 export type ItemKind = "deadline" | "review" | "notice" | "deposit" | "milestone" | "date" | "setup" | "clear";
 
@@ -142,7 +143,7 @@ function milestoneItems(details: Analysis[], events: TimelineEvent[]): Dashboard
   const latest = details[0];
   if (!latest?.tenancyStart || events.some((e) => e.source === "lease")) return [];
   const start = latest.tenancyStart.slice(0, 10);
-  const end = latest.termMonths ? addMonths(start, latest.termMonths) : undefined;
+  const end = leaseEndDate(latest) ?? undefined;
   const today = todayIso();
   let title = `Your tenancy started on ${fmtDate(start)}`;
   if (start > today) title = `Your tenancy starts on ${fmtDate(start)}`;

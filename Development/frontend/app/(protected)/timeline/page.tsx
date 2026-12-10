@@ -18,6 +18,7 @@ import { TIMELINE_TOUR } from "@/lib/tours";
 import { addEvent, deleteEvent, errorMessage, getAnalyses, getAnalysis, getEvents, setEventDone } from "@/lib/api";
 import { isUpcoming, leaseSuggestions, monthStart, nextEvent, type LeaseInfo, type Suggestion } from "@/lib/timeline";
 import type { Analysis, AnalysisSummary, TimelineEvent } from "@/lib/notice-types";
+import { leaseEndDate } from "@/lib/lease-dates";
 
 const UNDO_MS = 6000;
 
@@ -49,7 +50,8 @@ function toLeaseInfo(analysis: Analysis): LeaseInfo | null {
     id: analysis.id,
     name: leaseName(analysis),
     start: analysis.tenancyStart,
-    termMonths: analysis.termMonths || 12,
+    end: leaseEndDate(analysis),
+    termMonths: analysis.termMonths,
     monthlyRent: analysis.monthlyRentCents ? analysis.monthlyRentCents / 100 : null,
   };
 }
