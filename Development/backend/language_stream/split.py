@@ -97,6 +97,17 @@ def _line_kind(line, paragraph_start):
     return None
 
 
+# An amount wrapped onto the next line ("a key fee of EUR" / "150. A cleaning fee ...") starts with a
+# number and a full stop, but it is the rest of the sentence, not a new clause.
+ENDS_WITH_CURRENCY = re.compile(r"(?:EUR|\u20ac|[$\u00a3])\s*$", re.I)
+
+
+def _wrapped_amount(current, paragraph_start):
+    if paragraph_start or not current or not current["lines"]:
+        return False
+    return bool(ENDS_WITH_CURRENCY.search(current["lines"][-1]))
+
+
 def _chunks(pages):
     """Cut the pages into chunks: {"kind", "heading", "lines", "page"}. "" in lines = a blank line."""
     chunks, current = [], None
@@ -110,6 +121,8 @@ def _chunks(pages):
                 paragraph_start = True
                 continue
             kind = _line_kind(line, paragraph_start)
+            if kind == "clause" and _wrapped_amount(current, paragraph_start):
+                kind = None
             if kind:
                 current = {"kind": kind, "heading": "" if kind == "clause" else line,
                            "lines": [line] if kind == "clause" else [], "page": page_no}
