@@ -174,7 +174,7 @@ class Engine:
         if applies is False:
             return None
         if applies is None:
-            return RuleResult(Verdict.NEEDS_REVIEW, explanation=_fmt(rule["explain_unsure"], {}),
+            return RuleResult(Verdict.NEEDS_REVIEW, explanation=_fmt(rule["explain_unsure"], {"reason": "The tenancy start date is needed to pick the right law version."}),
                               extracted={"reason": "tenancy start date needed to pick the right law version"}, **base)
         outcome, ex, reason = CHECKS[rule["check"]["type"]](clause, ctx, rule["check"])
         if outcome == "skip":
