@@ -361,15 +361,34 @@ def _trigger_span(text: str, topic: str) -> tuple[int, int] | None:
     return None
 
 
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9(\u201c\"])")
+
+
+def _sentence(text: str, start: int, end: int, limit: int = 400) -> str:
+    """The whole sentence that contains text[start:end], without its final full stop.
+    A very long sentence is cut around the matching words instead, marked with ..."""
+    a, b = 0, len(text)
+    for m in _SENTENCE_END.finditer(text):
+        if m.end() <= start:
+            a = m.end()
+        elif m.start() >= end:
+            b = m.start()
+            break
+    sentence = text[a:b].strip()
+    if len(sentence) > limit:
+        return _window(text, start, end, before=150, after=150)
+    return sentence.rstrip(" .;,")
+
+
 def _quote(text: str, topic: str, matched: str | None) -> str:
-    """A short quote of the clause's own words that triggered the rule: the matched words and a little around them.
-    It is kept short on purpose: the lease chat sends this text to the model, and whole clauses are never sent."""
+    """The sentence of the clause that triggered the rule, in the clause's own words.
+    The lease chat removes this quote before anything is sent to the language model."""
     body = " ".join(_NUMBERING.sub("", text, count=1).split())
     i = body.lower().find(" ".join(matched.split()).lower()) if matched else -1
     if i >= 0:
-        return _window(body, i, i + len(matched))
+        return _sentence(body, i, i + len(matched))
     span = _trigger_span(body, topic)
-    return _window(body, span[0], span[1], before=10, after=70) if span else ""
+    return _sentence(body, span[0], span[1]) if span else ""
 
 
 def _why(text: str, topic: str, best: dict[str, Any], classifier: str) -> str:
