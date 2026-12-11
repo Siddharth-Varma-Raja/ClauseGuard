@@ -1,4 +1,5 @@
 import { CalendarDays, Clock, Euro, Landmark, TriangleAlert, CircleCheck, House } from "lucide-react";
+import { leaseEndDate } from "@/lib/lease-dates";
 import type { Analysis } from "@/lib/notice-types";
 import { cn } from "@/lib/cn";
 
@@ -6,7 +7,7 @@ export default function KeyLeaseDetails({ analysis }: { analysis: Analysis }) {
   const { monthlyRentCents: rent, depositCents: deposit, tenancyStart, termMonths } = analysis;
 
   const start = parseDate(tenancyStart);
-  const end = start && termMonths ? endDate(start, termMonths) : null;
+  const end = parseDate(leaseEndDate(analysis));
   const depositTooHigh = rent != null && deposit != null && deposit > rent;
   const depositOk = rent != null && deposit != null && deposit <= rent;
 
@@ -105,12 +106,6 @@ function parseDate(value: string | null) {
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
 }
 
-
-function endDate(start: Date, months: number) {
-  const end = new Date(start.getFullYear(), start.getMonth() + months, start.getDate());
-  end.setDate(end.getDate() - 1);
-  return end;
-}
 
 function formatDate(date: Date) {
   return date.toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric" });

@@ -5,11 +5,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, User, Lock, Mail, ArrowRight } from "lucide-react";
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { sendConfirmLink } from "@/lib/emailLinks";
+import { createUserWithEmailAndPassword, signOut, updateProfile } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { auth } from "@/lib/firebase";
 import { startOnboarding } from "@/components/GuidedTour";
+import { ACCOUNT_CREATED_KEY, SIGNING_UP_KEY } from "@/lib/signupFlags";
 import GoogleButton from "@/components/auth/GoogleButton";
 
 function signUpError(err: unknown) {
@@ -70,15 +70,19 @@ export default function RegisterForm() {
 
     setSubmitting(true);
 
+    sessionStorage.setItem(SIGNING_UP_KEY, "1");
     try {
       const { user } = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(user, { displayName: name });
-      await sendConfirmLink(user.email ?? email).catch(() => { });
       startOnboarding(user.uid);
-      router.replace("/verify-email");
+      await signOut(auth);
+      sessionStorage.setItem(ACCOUNT_CREATED_KEY, user.email ?? email);
+      router.replace("/login");
     } catch (err: unknown) {
       setError(signUpError(err));
       setSubmitting(false);
+    } finally {
+      sessionStorage.removeItem(SIGNING_UP_KEY);
     }
   }
 

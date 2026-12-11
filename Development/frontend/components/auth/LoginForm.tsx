@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { sendResetLink } from "@/lib/emailLinks";
+import { ACCOUNT_CREATED_KEY } from "@/lib/signupFlags";
 import { FirebaseError } from "firebase/app";
 import Alert from "@/components/ui/Alert";
 import GoogleButton from "@/components/auth/GoogleButton";
@@ -27,6 +28,12 @@ export default function LoginForm() {
     if (sessionStorage.getItem("cg-email-verified")) {
       sessionStorage.removeItem("cg-email-verified");
       setSuccess("Your email is confirmed. Log in to continue.");
+    }
+    const created = sessionStorage.getItem(ACCOUNT_CREATED_KEY);
+    if (created) {
+      sessionStorage.removeItem(ACCOUNT_CREATED_KEY);
+      setEmail(created);
+      setSuccess("Your account is created. Log in to continue.");
     }
   }, []);
   const [submitting, setSubmitting] = useState(false);

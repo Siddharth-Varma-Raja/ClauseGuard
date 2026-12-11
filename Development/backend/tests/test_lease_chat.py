@@ -123,3 +123,12 @@ def test_worst_clauses_come_first_and_fine_clauses_are_listed():
     assert text.index("Clause 7 - Termination") < text.index("Clause 2 - Deposit")
     assert "Checked and looks fine:" in text
     assert "Clause 1 - Deposit: The deposit is within the one-month limit." in text
+
+
+def test_the_quote_in_the_reason_is_removed_before_the_model_sees_it():
+    c = _clause(27, "General clause", "likely_unenforceable", plain="The landlord cannot cut off services.",
+                reason="The clause says \u201cthe Landlord may disconnect the SECRET WORDS supply\u201d, which lets the landlord cut off electricity, water or heating.")
+    prompt = build_prompt(_review([c], red=1), "What is wrong?")
+    assert "SECRET WORDS" not in prompt
+    assert "This clause lets the landlord cut off electricity, water or heating." in prompt
+    assert "SECRET WORDS" not in fallback_answer(_review([_clause(27, "General clause", "likely_unenforceable", reason=c.flagging_reason)], red=1))

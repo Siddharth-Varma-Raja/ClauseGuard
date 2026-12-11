@@ -114,6 +114,7 @@ class AnalysisDetail(AnalysisSummary):
     monthly_rent_cents: int | None = None
     deposit_cents: int | None = None
     tenancy_start: str | None = None
+    tenancy_end: str | None = None
     term_months: int | None = None
     page_count: int = 1
     clauses: list[ClauseItem] = Field(default_factory=list)

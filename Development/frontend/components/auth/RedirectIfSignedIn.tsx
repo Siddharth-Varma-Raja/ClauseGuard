@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "./AuthProvider";
-import { needsVerification } from "./RequireAuth";
+import { SIGNING_UP_KEY } from "@/lib/signupFlags";
 
 export default function RedirectIfSignedIn({ to = "/dashboard" }: { to?: string }) {
   const { user, loading } = useAuth();
@@ -12,8 +12,8 @@ export default function RedirectIfSignedIn({ to = "/dashboard" }: { to?: string 
 
   useEffect(() => {
     if (loading || !user || pathname === "/reset-password") return;
-    if (!needsVerification(user)) router.replace(to);
-    else if (pathname !== "/verify-email") router.replace("/verify-email");
+    if (sessionStorage.getItem(SIGNING_UP_KEY)) return;
+    router.replace(to);
   }, [loading, user, router, to, pathname]);
 
   return null;

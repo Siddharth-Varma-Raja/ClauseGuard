@@ -30,7 +30,9 @@ export type LeaseInfo = {
   id: string;
   name: string;
   start: string;
-  termMonths: number;
+  // Last day of the fixed term, or null when the lease gives neither an end date nor a term.
+  end: string | null;
+  termMonths: number | null;
   monthlyRent: number | null;
 };
 
@@ -182,14 +184,16 @@ export function leaseSuggestions(lease: LeaseInfo | null, events: TimelineEvent[
       kind: "rent",
       note: "Rent can only be reviewed once every 12 months.",
     },
-    {
+  ];
+  if (lease.end) {
+    proposed.push({
       title: "Fixed-term lease ends",
       oldTitle: "Fixed-Term Lease Expiry",
-      date: addMonths(lease.start, lease.termMonths),
+      date: lease.end,
       kind: "deadline",
-      note: `End of your ${lease.termMonths}-month fixed term.`,
-    },
-  ];
+      note: lease.termMonths ? `Last day of your ${lease.termMonths}-month fixed term.` : "Last day of your fixed term.",
+    });
+  }
   const titles = new Set(events.map((e) => e.title.trim().toLowerCase()));
   return proposed
     .filter((p) => p.date >= today && !titles.has(p.title.toLowerCase()) && !titles.has(p.oldTitle.toLowerCase()))
