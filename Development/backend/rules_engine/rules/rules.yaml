@@ -169,6 +169,8 @@ rules:
       fail_if:
       - increase\b.{0,40}\bevery\s+(one|two|three|four|five|six|\d+)\s+months?
       - automatically\s+increase
+      - (increase|rise)\b.{0,60}\bon\s+each\s+anniversary
+      - \bno\s+(separate\s+|further\s+)?(rent\s+review\s+)?notice\s+(is|will\s+be)\s+(needed|required|necessary)
       - rent\b.{0,40}\bincrease\b.{0,40}\bwithout\s+(requiring\s+)?(further\s+)?(notice|notification)
     explain_fail_law: Rent can only be reviewed once in any 12 months, and the landlord must give written notice first. This clause allows rent to rise more often, or automatically without notice.
     explain_fail_guidance: The RTB advises that rent can only be reviewed once in any 12 months, with written notice. This clause allows rent to rise more often, or automatically without notice.
@@ -198,6 +200,7 @@ rules:
       fail_if:
       - tenant\b.{0,60}\b(pay|arrange|responsible)\b.{0,80}\b(structural|roof|foundation)
       - tenant\b.{0,60}\b(pay|arrange)\b.{0,80}\b(repairs?)\b.{0,100}\b(regardless|irrespective)\b
+      - tenant\b.{0,200}\bpay\s+for\s+(any|all)\s+repairs?\b
     explain_fail_law: The landlord is responsible for keeping the structure and main systems of the home in good repair. A tenant cannot be made to pay for repairs whatever the cause.
     explain_fail_guidance: The RTB advises that the landlord is responsible for structural repairs and for supplied appliances unless the tenant caused the damage.
     flag_reason: makes you pay for repairs that are the landlord's responsibility
@@ -364,6 +367,7 @@ rules:
       fail_if:
       - cleaning\s+fee\b.{0,60}\b(regardless|irrespective)
       - (non-refundable|compulsory|mandatory)\s+(cleaning|admin\w*|exit)\s+fee
+      - (deducted|taken|kept)\b.{0,40}\bfrom\s+the\s+deposit\b.{0,80}\b(whatever|regardless|irrespective)\b
     explain_fail_law: A fixed fee that is charged whatever the condition of the property may not be lawful.
     explain_fail_guidance: The RTB advises that a landlord can only claim for damage beyond normal wear and tear, not for a fixed fee whatever the condition.
     flag_reason: charges a fixed fee whatever the condition of the property
@@ -498,7 +502,7 @@ rules:
     check:
       type: text_patterns
       fail_if:
-      - absolute\s+discretion
+      - ^(?!.*\b(sub-?let|assign\w*)).*absolute\s+discretion
     explain_fail_law: A landlord cannot refuse reasonable requests at absolute discretion.
     explain_fail_guidance: The RTB advises that a landlord should not unreasonably refuse reasonable requests.
     flag_reason: lets the landlord refuse reasonable requests at will
@@ -514,3 +518,111 @@ rules:
       verified_on: null
       verified_by: null
 
+  # CONFIRM: sale ground is for the end of the 6-year term, not during it
+  - id: SALE-001
+    topic: any
+    status: draft
+    basis: law
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - during\s+the\s+6-year\s+tenancy\s+of\s+minimum\s+duration\b.{0,120}\bsell
+    explain_fail_law: A landlord cannot end a tenancy during the 6-year minimum term because they want to sell. The sale ground can only be used at the end of the term.
+    explain_fail_guidance: The RTB advises that a landlord can only end a tenancy to sell at the end of the 6-year minimum term.
+    flag_reason: lets the landlord end the tenancy to sell during the 6-year term
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Ask the landlord to change this clause.
+    - Check your rights with the RTB before agreeing.
+    citation:
+      name: 'RTB: Ending a tenancy'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM: the RTB must get a copy of the notice when it is served
+  - id: TERM-003
+    topic: any
+    status: draft
+    basis: law
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - copy\b.{0,60}\bnotice\s+of\s+termination\b.{0,100}\bRTB\b.{0,40}\bwithin\s+\d+\s+days
+    explain_fail_law: A landlord must send the RTB a copy of a notice of termination when it is served on the tenant. This clause gives the landlord extra days to do it.
+    explain_fail_guidance: The RTB advises that a landlord should send it a copy of a notice of termination when the notice is served.
+    flag_reason: lets the landlord tell the RTB about a termination notice late
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Ask the landlord to change this clause.
+    - You can check with the RTB that it received a copy of any notice you are given.
+    citation:
+      name: 'RTB: Ending a tenancy'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM: a landlord cannot lock a tenant out to force payment
+  - id: LOCK-001
+    topic: any
+    status: draft
+    basis: law
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - (change|replace|alter)\b.{0,20}\blocks?\b.{0,100}\b(overdue|arrears|unpaid)
+      - (overdue|arrears|unpaid)\b.{0,100}\b(change|replace|alter)\b.{0,20}\blocks?\b
+    explain_fail_law: A landlord cannot lock a tenant out or change the locks to force payment. Unpaid rent must be dealt with through the proper process, starting with a written warning notice.
+    explain_fail_guidance: The RTB advises that a landlord should not lock a tenant out or change the locks because of unpaid rent.
+    flag_reason: lets the landlord lock you out and keep your belongings if rent is late
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Do not agree to this clause. Ask the landlord to remove it.
+    - If you are locked out, contact the RTB or the Gardai straight away.
+    citation:
+      name: 'RTB: Rent arrears'
+      act: Residential Tenancies Act 2004, as amended
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null
+
+  # CONFIRM: housing assistance is a protected ground under the Equal Status Acts
+  - id: DISC-001
+    topic: any
+    status: draft
+    basis: law
+    applies_from: null
+    applies_to: null
+    check:
+      type: text_patterns
+      fail_if:
+      - \b(not|never|no)\b.{0,80}\b(housing\s+assistance\s+payment|HAP|rent\s+supplement)\b
+    explain_fail_law: A landlord cannot refuse a tenant, or set special terms, because the tenant gets HAP or Rent Supplement. Housing assistance is a protected ground under the Equal Status Acts.
+    explain_fail_guidance: The RTB advises that a landlord should not refuse a tenant because they get HAP or Rent Supplement.
+    flag_reason: bans HAP or Rent Supplement, and that is discrimination
+    explain_ok: No problem found.
+    explain_unsure: '{reason}'
+    next_steps:
+    - Do not agree to this clause. Ask the landlord to remove it.
+    - If you are refused a tenancy because of HAP, you can make a complaint to the Workplace Relations Commission.
+    citation:
+      name: 'Equal Status Acts: housing assistance ground'
+      act: Equal Status Acts 2000-2018
+      section: TO VERIFY
+      url: null
+      verified_on: null
+      verified_by: null

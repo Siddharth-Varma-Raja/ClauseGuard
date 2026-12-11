@@ -300,7 +300,8 @@ def _clause_to_dict(clause, ctx: LeaseContext) -> dict[str, Any]:
 def analyse_text(text: str, file_name: str = "lease") -> dict[str, Any]:
     """Run the whole demo pipeline on redacted lease text. Returns the frontend `Analysis` shape."""
     facts = lease_facts(text)
-    ctx = LeaseContext(monthly_rent_cents=facts["monthly_rent_cents"])
+    ctx = LeaseContext(monthly_rent_cents=facts["monthly_rent_cents"],
+                       tenancy_start=date.fromisoformat(facts["tenancy_start"]) if facts["tenancy_start"] else None)
     pages = text.split("\f") if "\f" in text else [text]
     parts = split_clean(pages, "demo")
     clauses = [_clause_to_dict(c, ctx) for c in parts]
