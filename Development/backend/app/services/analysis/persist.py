@@ -54,6 +54,7 @@ async def save_analysis(db: AsyncSession, document_id: str, redacted_text: str) 
         monthly_rent_cents=a["monthlyRentCents"],
         deposit_cents=a["depositCents"],
         tenancy_start=a["tenancyStart"],
+        tenancy_end=a.get("tenancyEnd"),
         term_months=a["termMonths"],
         page_count=a["pageCount"],
         action_list=json.dumps(a["actionList"]),

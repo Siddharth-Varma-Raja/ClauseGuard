@@ -1,4 +1,4 @@
-"""The plain-English "Why it was flagged" text: every rule has a reason phrase, and long clauses are quoted in part."""
+"""The plain-English "Why it was flagged" text: every rule has a reason phrase, and the matching sentence is quoted in full."""
 import yaml
 
 from app.services.analysis.demo import _quote, analyse_text
@@ -22,10 +22,17 @@ def test_without_a_matched_phrase_the_topic_words_are_used_and_a_clause_with_nei
     assert _quote("The tenant shall keep the garden tidy.", "other", None) == ""
 
 
-def test_a_long_clause_is_quoted_around_the_matching_words():
-    long = ("The Tenant agrees to the following. " * 6) + "The Tenant agrees never to bring a complaint to the RTB. " + ("More text follows here. " * 6)
+def test_the_whole_sentence_with_the_matching_words_is_quoted_with_no_dots():
+    text = ("1.2 Rent is due monthly. If rent is overdue, the Landlord may disconnect or suspend the electricity, gas or internet "
+            "supply to the Tenant. The Tenant must then pay all costs.")
+    q = _quote(text, "any", "disconnect or suspend the electricity")
+    assert q == ("If rent is overdue, the Landlord may disconnect or suspend the electricity, gas or internet supply to the Tenant")
+
+
+def test_a_very_long_sentence_is_cut_around_the_matching_words():
+    long = ("The Tenant agrees to the following " + "and also to this " * 40 + "never to bring a complaint to the RTB " + "and to that " * 40 + ".")
     q = _quote(long, "any", "never to bring a complaint to the RTB")
-    assert "never to bring a complaint to the RTB" in q and q.startswith("...") and q.endswith("...") and len(q) < 130
+    assert "never to bring a complaint to the RTB" in q and q.startswith("...") and q.endswith("...") and len(q) < 400
 
 
 def test_a_clause_flagged_by_a_rule_reads_in_plain_words():
