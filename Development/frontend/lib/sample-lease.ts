@@ -244,6 +244,7 @@ export const SAMPLE_LEASE: Analysis = {
   monthlyRentCents: 185000,
   depositCents: 555000,
   tenancyStart: "2026-12-01",
+  tenancyEnd: "2027-11-30",
   termMonths: 12,
   pageCount: 5,
   clauses: CLAUSES,

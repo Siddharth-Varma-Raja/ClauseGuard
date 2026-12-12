@@ -267,6 +267,7 @@ async def get_analysis(
     monthly_rent = None
     deposit = None
     tenancy_start = None
+    tenancy_end = None
     term_months = None
     page_count = 1
     action_list = None
@@ -281,6 +282,7 @@ async def get_analysis(
         monthly_rent = review.monthly_rent_cents
         deposit = review.deposit_cents
         tenancy_start = review.tenancy_start
+        tenancy_end = review.tenancy_end
         term_months = review.term_months
         page_count = review.page_count or 1
         if review.action_list:
@@ -360,6 +362,7 @@ async def get_analysis(
         monthly_rent_cents=monthly_rent,
         deposit_cents=deposit,
         tenancy_start=tenancy_start,
+        tenancy_end=tenancy_end,
         term_months=term_months,
         page_count=page_count,
         clauses=clauses_list,

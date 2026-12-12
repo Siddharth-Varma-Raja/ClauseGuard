@@ -8,6 +8,7 @@ quote (a few words of the redacted clause) that the rule engine attaches to each
 from __future__ import annotations
 
 import json
+import re
 
 FLAGGED = ("likely_unenforceable", "needs_review")
 LABEL = {
@@ -34,6 +35,15 @@ SYSTEM_INSTRUCTION = (
     "Keep the reply under 200 words. For a general question, lead with the most serious issues first "
     "(one or two short sentences each) and finish with one clear next step."
 )
+
+
+_QUOTED_REASON = re.compile(r"^The clause says \u201c.*?\u201d, which (.+?)\.?$", re.S)
+
+
+def _reason_for_model(reason: str | None) -> str | None:
+    """The saved reason quotes the tenant's own clause for the screen. The model gets only the explanation, never the quote."""
+    m = _QUOTED_REASON.match(reason or "")
+    return f"This clause {m.group(1)}." if m else reason
 
 
 def _risk(clause) -> str:
@@ -85,8 +95,8 @@ def build_findings(review) -> str:
         lines.append(f"Clause {c.clause_number} - {c.clause_title} [{LABEL[_risk(c)]}]")
         if c.plain_english:
             lines.append(f"What it means: {c.plain_english}")
-        if c.flagging_reason:
-            lines.append(f"Why it was flagged: {c.flagging_reason}")
+        if _reason_for_model(c.flagging_reason):
+            lines.append(f"Why it was flagged: {_reason_for_model(c.flagging_reason)}")
         for step in _steps(c):
             lines.append(f"What the tenant can do: {step}")
         sources = [s.source_name for s in (getattr(c, "sources", None) or []) if getattr(s, "source_name", None)]
@@ -146,7 +156,7 @@ def fallback_answer(review) -> str:
         n = len(flagged)
         parts.append(f"ClauseGuard flagged {n} clause{'s' if n != 1 else ''} worth checking:")
         for c in flagged:
-            line = f"- Clause {c.clause_number} ({c.clause_title}): {c.plain_english or c.flagging_reason or 'please check this clause.'}"
+            line = f"- Clause {c.clause_number} ({c.clause_title}): {c.plain_english or _reason_for_model(c.flagging_reason) or 'please check this clause.'}"
             steps = _steps(c)
             if steps:
                 line += f" What you can do: {steps[0]}"

@@ -62,6 +62,8 @@ export type Analysis = AnalysisSummary & {
   monthlyRentCents: number | null;
   depositCents: number | null;
   tenancyStart: string | null;
+  // Missing for leases checked before the end date was stored: use leaseEndDate().
+  tenancyEnd?: string | null;
   termMonths: number | null;
   pageCount: number;
   clauses: Clause[];

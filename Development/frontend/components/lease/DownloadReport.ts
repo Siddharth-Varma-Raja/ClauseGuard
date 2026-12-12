@@ -1,5 +1,6 @@
 import type { Analysis, Clause } from "@/lib/notice-types";
 import { STATUS, STATUS_ORDER } from "@/lib/status";
+import { leaseEndDate } from "@/lib/lease-dates";
 
 export function downloadReport(analysis: Analysis, clauses: Clause[]) {
     const line = "─".repeat(60);
@@ -15,6 +16,7 @@ export function downloadReport(analysis: Analysis, clauses: Clause[]) {
         `Monthly rent:      ${euro(analysis.monthlyRentCents)}`,
         `Deposit:           ${euro(analysis.depositCents)}`,
         `Tenancy start:     ${analysis.tenancyStart ?? "—"}`,
+        `Tenancy end:       ${leaseEndDate(analysis) ?? "—"}`,
         `Term:              ${analysis.termMonths ? `${analysis.termMonths} months` : "—"}`,
         "",
         "SUMMARY",

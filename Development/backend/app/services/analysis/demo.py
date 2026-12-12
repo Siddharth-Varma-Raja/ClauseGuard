@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from language_stream.classifier import KEYWORD_NAME, classifier_name, classify as _classify
@@ -87,21 +87,44 @@ _MONTHS = {
     "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9,
     "oct": 10, "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
 }
+_MONTH = (
+    r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?"
+    r"|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?"
+)
+_ORD = r"(?:st|nd|rd|th)?"
+# Dates as leases write them: 01/04/2026, 1.4.26, 2026-04-01, 1st April 2026, the 1st day of
+# April 2026, April 1st, 2026. Numeric dates are read day first, as in Ireland.
 _DATE_TOKEN = (
-    r"(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}"
-    r"|\d{4}-\d{1,2}-\d{1,2}"
-    r"|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4})"
+    r"(?:\d{4}-\d{1,2}-\d{1,2}"
+    r"|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}"
+    r"|(?:the\s+)?\d{1,2}" + _ORD + r"\s+(?:day\s+)?(?:of\s+)?" + _MONTH + r",?\s+\d{4}"
+    r"|" + _MONTH + r"\s+(?:the\s+)?\d{1,2}" + _ORD + r",?\s+\d{4})"
 )
+_GAP = r"(?:\s+(?:date|on|from|of\s+the\s+tenancy|of\s+the\s+term))*\s*(?:is|shall\s+be|will\s+be)?\s*[:\-–]?\s*"
 _START_DATE = re.compile(
-    r"(?:commenc(?:e|es|ing|ement(?:\s+date)?)|begin(?:s|ning)?|start(?:s|ing|\s+date)?|tenancy\s+(?:begins|starts|commences))\s*(?:on|:|from)?\s*(" + _DATE_TOKEN + r")",
+    r"\b(?:commenc\w*|begin\w*|start\w*)" + _GAP + r"(" + _DATE_TOKEN + r")",
     re.I,
 )
+# Weaker: "from 1 April 2026 to 31 March 2027", used only when no commence/start wording exists.
+_FROM_DATE = re.compile(r"\b(?:from|effective)\s+(?:the\s+)?(?:date\s+of\s+)?(" + _DATE_TOKEN + r")", re.I)
 _END_DATE = re.compile(
-    r"(?:end(?:s|ing|\s+date)?|expir(?:e|es|ing|y)|terminat(?:e|es|ing)|until|to)\s*(?:on|:)?\s*(" + _DATE_TOKEN + r")",
+    r"\b(?:end\w*|expir\w*|terminat\w*|until|till)" + _GAP + r"(" + _DATE_TOKEN + r")",
     re.I,
 )
+_TO_DATE = re.compile(r"\b(?:to|and)\s+(?:and\s+including\s+)?(" + _DATE_TOKEN + r")", re.I)
+_END_WINDOW = 300  # characters after the start date where "to <date>" counts as the end
+
+_NUM_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+    "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "eighteen": 18, "twenty-four": 24, "twenty four": 24,
+}
+_NUM = r"(\d{1,2}|" + "|".join(sorted(_NUM_WORDS, key=len, reverse=True)) + r")"
+_UNIT = r"(months?|years?)"
 _TERM_EXPLICIT = re.compile(
-    r"(?:fixed\s+term|term\s+of|period\s+of|duration\s+of|for\s+a\s+term\s+of)\s+(\d{1,2})\s*(months?|years?)",
+    # "a term of twelve (12) months", "fixed term of 1 year", "period of 6 months"
+    r"\b(?:term|period|duration)\s+of\s+(?:a\s+)?" + _NUM + r"(?:\s*\(\s*\d{1,2}\s*\))?\s*" + _UNIT
+    # "a 12-month fixed term", "twelve month tenancy", "one year lease"
+    + r"|\b" + _NUM + r"(?:\s*\(\s*\d{1,2}\s*\))?[\s-]+" + _UNIT + r"\s+(?:fixed[\s-]+term|term|tenancy|lease|letting)",
     re.I,
 )
 
@@ -114,60 +137,100 @@ def _cents(match: re.Match | None) -> int | None:
     return euros * 100 + cents
 
 
+def _year(raw: str) -> int:
+    y = int(raw)
+    return y + 2000 if y < 100 else y
+
+
 def _parse_date(raw: str) -> date | None:
-    s = raw.strip()
-    m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})$", s)
-    if m:
-        try:
+    s = re.sub(r"\s+", " ", raw.strip())
+    try:
+        m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", s)
+        if m:
             return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
-        except ValueError:
-            return None
-    m = re.match(r"^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$", s)
-    if m:
-        day, month, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
-        if year < 100:
-            year += 2000
+        m = re.fullmatch(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})", s)
+        if m:
+            return date(_year(m.group(3)), int(m.group(2)), int(m.group(1)))
+        m = re.fullmatch(r"(?:the )?(\d{1,2})" + _ORD + r" (?:day )?(?:of )?([A-Za-z]+)\.?,? (\d{4})", s, re.I)
+        if m and m.group(2).lower() in _MONTHS:
+            return date(int(m.group(3)), _MONTHS[m.group(2).lower()], int(m.group(1)))
+        m = re.fullmatch(r"([A-Za-z]+)\.? (?:the )?(\d{1,2})" + _ORD + r",? (\d{4})", s, re.I)
+        if m and m.group(1).lower() in _MONTHS:
+            return date(int(m.group(3)), _MONTHS[m.group(1).lower()], int(m.group(2)))
+    except ValueError:  # 31 April and the like
+        return None
+    return None
+
+
+def _add_months(d: date, months: int) -> date:
+    y, m = divmod(d.month - 1 + months, 12)
+    year, month = d.year + y, m + 1
+    for day in (d.day, 30, 29, 28):
         try:
             return date(year, month, day)
         except ValueError:
-            return None
-    m = re.match(r"^(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([A-Za-z]+)\s+(\d{4})$", s)
-    if m:
-        month = _MONTHS.get(m.group(2).lower())
-        if month:
-            try:
-                return date(int(m.group(3)), month, int(m.group(1)))
-            except ValueError:
-                return None
-    return None
+            continue
+    raise ValueError("unreachable")
+
+
+def _whole_months(start: date, end: date) -> int:
+    """Whole months in a tenancy that runs from start to end inclusive: 1 Apr to 31 Mar is 12."""
+    after = end + timedelta(days=1)
+    months = (after.year - start.year) * 12 + (after.month - start.month)
+    if _add_months(start, months) > after:
+        months -= 1
+    return months
+
+
+def _find_dates(text: str) -> tuple[date | None, date | None]:
+    """Start and end of the tenancy. The end must come after the start, or it is ignored."""
+    m_start = _START_DATE.search(text) or _FROM_DATE.search(text)
+    start = _parse_date(m_start.group(1)) if m_start else None
+    end = None
+    if m_start:
+        window = text[m_start.end():m_start.end() + _END_WINDOW]
+        m_end = _END_DATE.search(window) or _TO_DATE.search(window)
+        end = _parse_date(m_end.group(1)) if m_end else None
+    if end is None:  # the end date is often in a clause of its own
+        for m_end in _END_DATE.finditer(text):
+            candidate = _parse_date(m_end.group(1))
+            if candidate and (start is None or candidate > start):
+                end = candidate
+                break
+    if start and end and end <= start:
+        end = None
+    return start, end
+
+
+def _term_months(text: str) -> int | None:
+    m = _TERM_EXPLICIT.search(text)
+    if not m:
+        return None
+    raw, unit = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+    n = int(raw) if raw.isdigit() else _NUM_WORDS[raw.lower()]
+    months = n * 12 if unit.lower().startswith("year") else n
+    return months if 0 < months <= 120 else None
 
 
 def lease_facts(text: str) -> dict[str, Any]:
     rent_match = _RENT_BEFORE.search(text) or _RENT_AFTER.search(text)
+    start, end = _find_dates(text)
 
-    start_date: date | None = None
-    end_date: date | None = None
-    m_start = _START_DATE.search(text)
-    if m_start:
-        start_date = _parse_date(m_start.group(1))
-        m_end = _END_DATE.search(text[m_start.end():m_start.end() + 120])
-        if m_end:
-            end_date = _parse_date(m_end.group(1))
-
-    term_months: int | None = None
-    m_term = _TERM_EXPLICIT.search(text)
-    if m_term:
-        n = int(m_term.group(1))
-        term_months = n * 12 if m_term.group(2).lower().startswith("year") else n
-    elif start_date and end_date and end_date > start_date:
-        months = (end_date.year - start_date.year) * 12 + (end_date.month - start_date.month)
-        if months > 0:
-            term_months = months
+    # Two dates settle the length. A stated term is only used without an end date, because leases
+    # mention other periods too ("after a period of 6 months" for Part 4 rights, notice periods).
+    if start and end:
+        term_months = _whole_months(start, end) or None
+    else:
+        term_months = _term_months(text)
+    # With a start and a term but no written end date, the term ends the day before the anniversary.
+    if end is None and start and term_months:
+        end = _add_months(start, term_months) - timedelta(days=1)
 
     return {
         "monthly_rent_cents": _cents(rent_match),
         "deposit_cents": _cents(_DEPOSIT.search(text)),
-        "tenancy_start": start_date.isoformat() if start_date else None,
+        "tenancy_start": start.isoformat() if start else None,
+        "tenancy_end": end.isoformat() if end else None,
         "term_months": term_months,
     }
 
@@ -237,7 +300,8 @@ def _clause_to_dict(clause, ctx: LeaseContext) -> dict[str, Any]:
 def analyse_text(text: str, file_name: str = "lease") -> dict[str, Any]:
     """Run the whole demo pipeline on redacted lease text. Returns the frontend `Analysis` shape."""
     facts = lease_facts(text)
-    ctx = LeaseContext(monthly_rent_cents=facts["monthly_rent_cents"])
+    ctx = LeaseContext(monthly_rent_cents=facts["monthly_rent_cents"],
+                       tenancy_start=date.fromisoformat(facts["tenancy_start"]) if facts["tenancy_start"] else None)
     pages = text.split("\f") if "\f" in text else [text]
     parts = split_clean(pages, "demo")
     clauses = [_clause_to_dict(c, ctx) for c in parts]
@@ -257,6 +321,7 @@ def analyse_text(text: str, file_name: str = "lease") -> dict[str, Any]:
         "monthlyRentCents": facts["monthly_rent_cents"],
         "depositCents": facts["deposit_cents"],
         "tenancyStart": facts["tenancy_start"],
+        "tenancyEnd": facts["tenancy_end"],
         "termMonths": facts["term_months"],
         "pageCount": len(pages),
         "clauses": clauses,
@@ -297,15 +362,34 @@ def _trigger_span(text: str, topic: str) -> tuple[int, int] | None:
     return None
 
 
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9(\u201c\"])")
+
+
+def _sentence(text: str, start: int, end: int, limit: int = 400) -> str:
+    """The whole sentence that contains text[start:end], without its final full stop.
+    A very long sentence is cut around the matching words instead, marked with ..."""
+    a, b = 0, len(text)
+    for m in _SENTENCE_END.finditer(text):
+        if m.end() <= start:
+            a = m.end()
+        elif m.start() >= end:
+            b = m.start()
+            break
+    sentence = text[a:b].strip()
+    if len(sentence) > limit:
+        return _window(text, start, end, before=150, after=150)
+    return sentence.rstrip(" .;,")
+
+
 def _quote(text: str, topic: str, matched: str | None) -> str:
-    """A short quote of the clause's own words that triggered the rule: the matched words and a little around them.
-    It is kept short on purpose: the lease chat sends this text to the model, and whole clauses are never sent."""
+    """The sentence of the clause that triggered the rule, in the clause's own words.
+    The lease chat removes this quote before anything is sent to the language model."""
     body = " ".join(_NUMBERING.sub("", text, count=1).split())
     i = body.lower().find(" ".join(matched.split()).lower()) if matched else -1
     if i >= 0:
-        return _window(body, i, i + len(matched))
+        return _sentence(body, i, i + len(matched))
     span = _trigger_span(body, topic)
-    return _window(body, span[0], span[1], before=10, after=70) if span else ""
+    return _sentence(body, span[0], span[1]) if span else ""
 
 
 def _why(text: str, topic: str, best: dict[str, Any], classifier: str) -> str:
